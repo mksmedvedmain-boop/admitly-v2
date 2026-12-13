@@ -210,3 +210,25 @@ class SocialAccount(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User")
+
+
+class TelegramLoginUse(Base):
+    """Одноразовость payload'а Telegram Login Widget (защита от replay).
+
+    Подпись виджета (HMAC-SHA256) доказывает, что данные выдал Telegram, но
+    сама по себе не мешает отправить один и тот же валидный payload повторно:
+    пока auth_date моложе 24 часов (см. social_auth.TELEGRAM_AUTH_MAX_AGE),
+    он принимался бы снова и снова — например, перехваченный в логах или
+    истории браузера.
+
+    Здесь хранится отпечаток уже использованного входа: sha256 от
+    «telegram_id:auth_date:hash». Повторный вход с тем же отпечатком
+    отклоняется (401), а настоящий новый вход Telegram всегда выдаёт новый
+    auth_date и новую подпись — ему отпечаток не мешает.
+    """
+    __tablename__ = "telegram_login_uses"
+
+    fingerprint = Column(String, primary_key=True)      # sha256(id:auth_date:hash)
+    telegram_id = Column(String, index=True, nullable=False)
+    auth_date = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)

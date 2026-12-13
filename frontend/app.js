@@ -2601,6 +2601,16 @@ function socialProviderName(p) { return { google: 'Google', yandex: 'Яндек�
 
 async function socialAuthClick(provider) {
   const key = ({ 'Google': 'google', 'Яндекс ID': 'yandex', 'Telegram': 'telegram' })[provider] || provider;
+  // Telegram: числовой bot_id берём у бэкенда (/auth/telegram/config) — это
+  // публичный id бота (он и так виден в t.me и в самом виджете), а токен бота
+  // остаётся только в переменных окружения на сервере. Благодаря этому кнопка
+  // работает без вписывания ключей в код фронтенда.
+  if (key === 'telegram' && !OAUTH.telegram) {
+    try {
+      const cfg = await apiRequest('/auth/telegram/config');
+      if (cfg && cfg.botId) OAUTH.telegram = String(cfg.botId);
+    } catch (e) { /* бэкенд недоступен — ниже честно скажем, что вход не подключён */ }
+  }
   if (!OAUTH[key]) { toast(t('auth_social_soon').replace('{provider}', socialProviderName(key))); return; }
   try {
     if (key === 'google') {

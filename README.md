@@ -307,3 +307,13 @@ python3 tools/make_unidata.py
    (Resend, 100 писем/день бесплатно).
 3. **Дедлайны и заявки** — таблица реальных дедлайнов вуза (сейчас оценка)
    + напоминания в шортлист.
+
+## Вход через Telegram и бот Admitly
+
+Серверная часть входа через Telegram (проверка HMAC-подписи Login Widget, защита
+от повторного использования входа, привязка Telegram ID к аккаунту в таблице
+`social_accounts`) и Telegram-бот Admitly (`telegram_bot.py`: `/start`, `/help`,
+`/site`, описание бота и меню команд) описаны в [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md):
+переменные окружения, настройки в @BotFather (`/newbot`, `/setdomain`) и шаги на
+Render. Без переменной `TELEGRAM_BOT_TOKEN` бот не запускается, а сайт работает
+как раньше.

@@ -13,6 +13,7 @@ from fastapi import FastAPI, Depends, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -24,6 +25,7 @@ import entitlements
 import payments
 import placements
 import social_auth  # noqa: F401 — проверка токенов соцвхода (роут /auth/social)
+import telegram_bot  # бот Admitly: /start, описание сервиса, ссылка на сайт
 from database import Base, engine, get_db
 import migrations
 import seed_data
@@ -143,6 +145,26 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Deck-Fallback"],  # без этого браузер не отдаст заголовок фронтенду
 )
+
+
+# ---------------------------------------------------------------- Telegram-бот
+# Бот живёт в этом же сервисе: фоновый поток long polling к официальному Bot API.
+# Отдельный процесс/воркер на Render не нужен. Без TELEGRAM_BOT_TOKEN бот просто
+# не запускается, и весь остальной сайт работает как раньше.
+@app.on_event("startup")
+def _start_telegram_bot() -> None:
+    try:
+        telegram_bot.start_polling()
+    except Exception as e:  # бот не должен мешать подъёму сервиса
+        logger.warning("telegram bot: start failed: %s", e)
+
+
+@app.on_event("shutdown")
+def _stop_telegram_bot() -> None:
+    try:
+        telegram_bot.stop_polling()
+    except Exception as e:
+        logger.warning("telegram bot: stop failed: %s", e)
 
 
 # ---------------------------------------------------------------- profile <-> User helpers
@@ -460,6 +482,70 @@ def revoke_all_sessions(user_id: int, db: Session = Depends(get_db), request: Re
     return {"ok": True, "deleted": deleted}
 
 
+def _telegram_fingerprint(tg: dict) -> str:
+    """Отпечаток одного входа Telegram: id + время + подпись.
+
+    Подпись виджета подтверждает подлинность, но не мешает отправить тот же
+    payload повторно. Отпечаток хранится в telegram_login_uses и делает вход
+    одноразовым — см. _guard_telegram_replay.
+    """
+    import hashlib
+    raw = f"{tg.get('id')}:{tg.get('auth_date')}:{tg.get('hash')}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _guard_telegram_replay(db: Session, tg: dict) -> None:
+    """Запрещает повторно использовать уже принятый payload Login Widget.
+
+    Вызывается ПОСЛЕ проверки подписи (social_auth.verify_telegram) и ДО
+    создания/входа в аккаунт: подделанные данные сюда вообще не доходят, а
+    валидные, но уже использованные — отклоняются с 401.
+    """
+    try:
+        auth_date = int(tg.get("auth_date") or 0)
+    except (TypeError, ValueError):
+        auth_date = 0
+    fingerprint = _telegram_fingerprint(tg)
+    if db.query(models.TelegramLoginUse).filter(
+        models.TelegramLoginUse.fingerprint == fingerprint
+    ).first():
+        raise HTTPException(401, "Данные входа Telegram уже использованы — войди заново")
+    # Чистим записи старше двух суток: свежесть payload и так ограничена 24
+    # часами (social_auth), поэтому более старые отпечатки не нужны.
+    db.query(models.TelegramLoginUse).filter(
+        models.TelegramLoginUse.auth_date < int(time.time()) - 2 * 24 * 60 * 60
+    ).delete()
+    db.add(models.TelegramLoginUse(
+        fingerprint=fingerprint,
+        telegram_id=str(tg.get("id") or ""),
+        auth_date=auth_date,
+    ))
+    try:
+        db.flush()  # уникальность отпечатка проверяется здесь, а не в конце
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(401, "Данные входа Telegram уже использованы — войди заново")
+
+
+@app.get("/auth/telegram/config")
+def telegram_login_config():
+    """Публичные параметры входа через Telegram для фронтенда.
+
+    Отдаётся только то, что и так публично: числовой id бота (он виден в
+    ссылке t.me и в самом Login Widget) и имя бота. Токен бота живёт
+    исключительно в переменной окружения TELEGRAM_BOT_TOKEN и наружу не
+    уходит. Если бот не настроен, enabled=false — фронт честно скажет, что
+    вход ещё не подключён, вместо того чтобы ломаться.
+    """
+    bid = telegram_bot.bot_id()
+    return {
+        "enabled": bool(bid),
+        "botId": bid,
+        "botUsername": telegram_bot.bot_username(),
+        "siteUrl": telegram_bot.site_url(),
+    }
+
+
 @app.post("/auth/social", response_model=schemas.UserOut)
 def auth_social(payload: schemas.SocialLogin, db: Session = Depends(get_db)):
     """Вход через Google/Яндекс/Telegram — с серверной проверкой токена.
@@ -483,6 +569,11 @@ def auth_social(payload: schemas.SocialLogin, db: Session = Depends(get_db)):
         raise HTTPException(401, str(e))
     provider_user_id = verified["provider_user_id"]
     email = verified.get("email")
+
+    # Telegram: подпись уже проверена, теперь одноразовость — один и тот же
+    # payload нельзя использовать дважды (защита от replay).
+    if payload.provider == "telegram" and payload.telegram_data:
+        _guard_telegram_replay(db, payload.telegram_data)
 
     # 1) Уже есть привязка этого аккаунта провайдера — просто вход.
     link = (
