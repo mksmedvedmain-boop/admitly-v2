@@ -963,13 +963,18 @@ function langSwitcher() {
   </div>`;
 }
 
+/* Палитра карты: раньше были приглушённые оливково-коричневые тона
+   (#8A7A4E, #6E7F45, #9C6A42...), из-за которых шаг выбора регионов
+   выглядел тусклым. Теперь насыщенные «магнитные» цвета — фиолетовый,
+   бирюзовый, оранжевый, коралловый, синий: карта читается как
+   приглашение выбрать, а не как служебная схема. */
 const CONTINENTS = {
-  na: { name: "North America", color: '#8A7A4E' },
-  sa: { name: "South America", color: '#4E6B5C' },
-  eu: { name: "Europe", color: '#6E7F45' },
-  af: { name: "Africa", color: '#9C6A42' },
-  as: { name: "Asia", color: '#8C4F5C' },
-  oc: { name: "Oceania", color: '#5B6E85' }
+  na: { name: "North America", color: '#4F46E5' },
+  sa: { name: "South America", color: '#0EA98F' },
+  eu: { name: "Europe", color: '#8B5CF6' },
+  af: { name: "Africa", color: '#F2951C' },
+  as: { name: "Asia", color: '#E8395B' },
+  oc: { name: "Oceania", color: '#2B7CF0' }
 };
 
 const CONTINENT_RU = { na: 'Северная Америка', sa: 'Южная Америка', eu: 'Европа', af: 'Африка', as: 'Азия', oc: 'Австралия' };
@@ -4203,7 +4208,7 @@ function renderOnboarding() {
 
   document.getElementById('onboarding').innerHTML = `
     ${brandPanel}
-    <main class="ob-form-panel ${s <= 1 ? 'ob-compact' : ''}${s === 4 ? ' ob-finished' : ''}">
+    <main class="ob-form-panel ${s <= 1 ? 'ob-compact' : ''}${s === 3 ? ' ob-map-step' : ''}${s === 4 ? ' ob-finished' : ''}">
       <div class="ob-card-col">
         <div class="ob-card">
           <div class="ob-mobile-bar">
@@ -4662,6 +4667,31 @@ function mountWorldMapSvg(mount) {
         .attr('fill', 'none').attr('stroke', '#3B6B4A').attr('stroke-width', 3)
         .attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
     });
+
+    // Обрезка пустоты: у проекции сферы сверху и снизу остаются широкие
+    // пустые поля (океан + Антарктида), из-за которых карта казалась мелкой
+    // в большом блоке. Считаем реальные границы континентов с подписями и
+    // подрезаем viewBox по ним — континенты занимают всю площадь блока.
+    try {
+      const svgNode = svg.node();
+      const parts = [...svgNode.querySelectorAll('path.continent, .continent-group')];
+      if (parts.length) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        parts.forEach(el => {
+          const b = el.getBBox();
+          if (!isFinite(b.width) || b.width === 0) return;
+          x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y);
+          x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+        });
+        if (isFinite(x0) && x1 > x0 && y1 > y0) {
+          const pad = 6;
+          x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+          x1 = Math.min(560, x1 + pad); y1 = Math.min(340, y1 + pad);
+          svgNode.setAttribute('viewBox', [x0, y0, x1 - x0, y1 - y0].map(v => Math.round(v * 100) / 100).join(' '));
+          mount.style.aspectRatio = (x1 - x0) + ' / ' + (y1 - y0);
+        }
+      }
+    } catch (e) { /* обрезка не критична: карта остаётся в исходном виде */ }
   }).catch(() => mountWorldMapFallback(mount)); // атлас с CDN не загрузился (адблок/оффлайн)
 }
 

@@ -12702,3 +12702,82 @@ select {
   .ob-finished .ob-next { min-height: 0; }
   .ob-finished .ob-nav { margin-top: 18px; }
 }
+
+/* ============================================================
+   Шаг «Где хочешь учиться?»: карта регионов
+   Было: узкая колонка 620px, карта мелкая, приглушённые оливково-бурые
+   заливки, а подсказка висела в середине пустого экрана. Стало: колонка
+   шире (карта крупнее), подсказка идёт сразу под картой, а сама карта
+   лежит на мягкой светлой панели, чтобы блок читался как единый объект.
+   ============================================================ */
+@media (min-width:981px) {
+  .ob-map-step .ob-card-col {
+    max-width: 860px;
+  }
+  .ob-map-step .ob-nav-spacer {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 18px 0 0;
+    justify-content: flex-start;
+  }
+  .ob-map-step .ob-nav {
+    margin-top: 22px;
+  }
+}
+
+.ob-map-step .map-wrap {
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) 7%, #FFFFFF) 0%, #FFFFFF 78%);
+  border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+  border-radius: 20px;
+  padding: 14px 14px 10px;
+  box-shadow: 0 10px 30px rgba(37, 44, 92, .07);
+}
+
+.ob-map-step .map-wrap-head {
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 14%, transparent);
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+}
+
+.ob-map-step .map-wrap-label {
+  color: color-mix(in srgb, var(--primary) 55%, var(--ink));
+  font-weight: 600;
+}
+
+/* Заливки: тонкая светлая обводка «вырезает» континенты, а на наведение
+   добавляется мягкое свечение в цвет региона — карта отзывается на курсор. */
+.ob-map-step .continent {
+  stroke: rgba(255, 255, 255, .92);
+  stroke-width: 1.1;
+  transition: filter .2s ease, opacity .2s ease;
+}
+
+.ob-map-step .continent:hover {
+  filter: brightness(1.06) saturate(1.08);
+}
+
+.ob-map-step .continent.selected {
+  stroke: #FFFFFF;
+  stroke-width: 2;
+  filter: brightness(1.04) saturate(1.12);
+}
+
+.ob-map-step .other-land {
+  opacity: .38;
+}
+
+/* Подписи на карте: крупнее и плотнее, чтобы читались поверх насыщенных
+   заливок без «грязной» обводки. */
+.ob-map-step .continent-label {
+  font-size: 17px;
+  font-weight: 800;
+  stroke: rgba(12, 18, 40, .42);
+  stroke-width: 2.6px;
+}
+
+.ob-map-step .continent-count {
+  font-size: 13.5px;
+  stroke-width: 2px;
+}
