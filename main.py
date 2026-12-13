@@ -153,6 +153,11 @@ app.add_middleware(
 # не запускается, и весь остальной сайт работает как раньше.
 @app.on_event("startup")
 def _start_telegram_bot() -> None:
+    # Логи бота — в общий stdout Render, чтобы состояние пуллинга было видно.
+    tg_log = logging.getLogger("admitly.telegram_bot")
+    if not tg_log.handlers:
+        tg_log.addHandler(logging.StreamHandler())
+    tg_log.setLevel(logging.INFO)
     try:
         telegram_bot.start_polling()
     except Exception as e:  # бот не должен мешать подъёму сервиса
@@ -544,6 +549,12 @@ def telegram_login_config():
         "botUsername": telegram_bot.bot_username(),
         "siteUrl": telegram_bot.site_url(),
     }
+
+
+@app.get("/telegram/health")
+def telegram_health():
+    """Состояние фонового бота: запущен ли пуллинг. Без секретов."""
+    return telegram_bot.health()
 
 
 @app.post("/auth/social", response_model=schemas.UserOut)
