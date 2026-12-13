@@ -148,33 +148,28 @@ def _first_name(update: dict) -> str:
 def start_text(update: dict) -> str:
     lang = _lang(update)
     name = _first_name(update)
-    site = site_url()
     if lang == "en":
         hello = f"Hi, {name}!" if name else "Hi!"
         return (
             f"{hello}\n\n"
-            "<b>Admitly</b> helps you find universities that actually fit you: "
-            "swipe through schools and we score every one — Match Score (how well it fits you) "
-            "and Admission Reality (whether your grades make it realistic).\n\n"
-            "What you can do:\n"
-            "• Build a profile in a couple of minutes — country, major, scores\n"
-            "• Swipe universities and save the ones you like\n"
-            "• Keep applications and deadlines in one place\n\n"
-            f"Website: {site}\n\n"
-            "Commands: /help — what the bot can do, /site — link to Admitly"
+            "I'm the <b>Admitly</b> bot. I help you pick universities without guessing: "
+            "you swipe through cards, and I score each one — <b>Match Score</b> (how well it "
+            "fits you) and <b>Admission Reality</b> (whether your grades make it realistic).\n\n"
+            "Everything else lives on the website: a profile in a couple of minutes, saved "
+            "universities, applications and deadlines in one place.\n\n"
+            "Tap the button below to open it — signing in with Telegram works right there.\n\n"
+            "/help — if you forget what I can do"
         )
     hello = f"Привет, {name}!" if name else "Привет!"
     return (
         f"{hello}\n\n"
-        "<b>Admitly</b> — подбор университетов, которые реально тебе подходят: "
-        "свайпаешь вузы, а мы считаем Match Score (насколько вуз тебе подходит) "
-        "и Admission Reality (реально ли поступить с твоими баллами).\n\n"
-        "Что можно сделать:\n"
-        "• Собрать профиль за пару минут — страна, специальность, баллы\n"
-        "• Смотреть карточки вузов и сохранять подходящие\n"
-        "• Держать заявки и дедлайны в одном месте\n\n"
-        f"Сайт: {site}\n\n"
-        "Команды: /help — что умеет бот, /site — ссылка на Admitly"
+        "Я бот <b>Admitly</b>. Помогаю выбирать вуз не на глаз: свайпаешь карточки, "
+        "а я считаю <b>Match Score</b> — насколько вуз тебе подходит, и "
+        "<b>Admission Reality</b> — реально ли поступить с твоими баллами.\n\n"
+        "Всё остальное на сайте: профиль за пару минут, сохранённые вузы, "
+        "заявки и дедлайны в одном месте.\n\n"
+        "Жми кнопку ниже — вход через Telegram уже внутри.\n\n"
+        "/help — если забудешь, что я умею"
     )
 
 
@@ -183,20 +178,20 @@ def help_text(update: dict) -> str:
     site = site_url()
     if lang == "en":
         return (
-            "<b>What this bot can do</b>\n"
-            "/start — greet and explain Admitly\n"
-            "/help — this message\n"
-            f"/site — link to the website ({site})\n\n"
-            "Signing in to Admitly happens on the website: open it and use "
-            "«Sign in with Telegram»."
+            "<b>What I can do</b>\n"
+            "/start — introduce Admitly and why it's useful\n"
+            "/site — send the website link\n"
+            "/help — this message\n\n"
+            f"Swiping, Match Score and applications live on the site: {site}\n"
+            "Signing in with Telegram is available there."
         )
     return (
-        "<b>Что умеет этот бот</b>\n"
-        "/start — приветствие и рассказ про Admitly\n"
-        "/help — это сообщение\n"
-        f"/site — ссылка на сайт ({site})\n\n"
-        "Вход в Admitly происходит на сайте: открой его и нажми "
-        "«Войти через Telegram»."
+        "<b>Что я умею</b>\n"
+        "/start — расскажу про Admitly и зачем он тебе\n"
+        "/site — пришлю ссылку на сайт\n"
+        "/help — это сообщение\n\n"
+        f"Свайпы, Match Score и заявки — на сайте: {site}\n"
+        "Вход через Telegram там же, аккаунт создаётся сам при первом входе."
     )
 
 
@@ -204,20 +199,28 @@ def site_text(update: dict) -> str:
     lang = _lang(update)
     site = site_url()
     if lang == "en":
-        return f"Admitly website: {site}\nSign in there with your Telegram account."
-    return f"Сайт Admitly: {site}\nТам же можно войти через Telegram."
+        return (
+            f"Here's Admitly: {site}\n"
+            "Sign in with Telegram right on the site — your account is created on first login."
+        )
+    return (
+        f"Вот Admitly: {site}\n"
+        "Заходи и входи через Telegram — аккаунт создастся сам при первом входе."
+    )
 
 
 def unknown_text(update: dict) -> str:
     lang = _lang(update)
     if lang == "en":
         return (
-            "I don't know that command.\n"
-            "Available: /start — start, /help — help, /site — website link."
+            "I don't know that one.\n"
+            "I keep it simple: /start — about Admitly, /help — help, /site — website link.\n"
+            "Start with /start."
         )
     return (
-        "Не знаю такую команду.\n"
-        "Доступно: /start — начать, /help — помощь, /site — ссылка на сайт."
+        "Такой команды у меня нет.\n"
+        "Я умею немного: /start — про Admitly, /help — помощь, /site — ссылка на сайт.\n"
+        "Лучше начни с /start."
     )
 
 
