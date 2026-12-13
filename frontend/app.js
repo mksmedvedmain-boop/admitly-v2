@@ -5564,8 +5564,13 @@ function renderDiscover() {
   const subText = state.deckLoading || state.filtersPending ? t('discover_sub_loading') :
     (state.deckError ? '' : (state.deckFallback ? t('discover_sub_fallback') : t('discover_sub', deck.length)));
 
+  // Панель «Дальше в подборке» — абсолютная колонка справа от колоды. Она есть
+  // только когда в подборке 2+ вуза, поэтому сдвиг композиции влево включаем
+  // лишь в этом случае: иначе пустое состояние и поиск уезжали влево от центра.
+  const hasUpcoming = !state.deckLoading && !state.filtersPending && !state.deckError && deck.length >= 2;
+
   document.getElementById('content').innerHTML = `
-    <div class="discover-hero">
+    <div class="discover-hero${hasUpcoming ? ' has-upcoming' : ''}">
       ${catalogSearchHtml()}
       <div class="hero-topbar">
         <div class="hero-progress">${Array.from({ length: Math.max(dotsCount, 1) }).map((_, i) => `<span class="hero-progress-dot${i === 0 ? ' active' : ''}"></span>`).join('')}</div>
