@@ -1101,6 +1101,56 @@ def health(db: Session = Depends(get_db)):
     return {"status": "ok", "universities": db.query(models.University).count()}
 
 
+# ---------------------------------------------------------------- поддержка
+# Обращения из приложения. Сообщение всегда сохраняется в БД, а если настроен
+# SUPPORT_CHAT_ID — сразу пересылается владельцу в Telegram (см. telegram_bot).
+_SUPPORT_HITS: dict[str, list[float]] = {}
+_SUPPORT_LIMIT = 5          # сообщений с одного IP
+_SUPPORT_WINDOW = 10 * 60   # за 10 минут
+
+
+@app.post("/support", response_model=schemas.SupportOut)
+def support_message(payload: schemas.SupportIn, request: Request, db: Session = Depends(get_db)):
+    text = (payload.message or "").strip()
+    if len(text) < 3:
+        raise HTTPException(400, "Сообщение слишком короткое")
+    text = text[:4000]  # защита от гигантских сообщений
+
+    ip = (request.client.host if request and request.client else "") or "unknown"
+    now = time.time()
+    hits = [t for t in _SUPPORT_HITS.get(ip, []) if now - t < _SUPPORT_WINDOW]
+    if len(hits) >= _SUPPORT_LIMIT:
+        raise HTTPException(429, "Слишком много сообщений — попробуй позже")
+    hits.append(now)
+    _SUPPORT_HITS[ip] = hits
+
+    row = models.SupportMessage(
+        name=(payload.name or "").strip()[:120] or None,
+        contact=(payload.contact or "").strip()[:200] or None,
+        message=text,
+        page=(payload.page or "").strip()[:300] or None,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+
+    lines = ["💬 Поддержка Admitly"]
+    if row.name:
+        lines.append(f"От: {row.name}")
+    if row.contact:
+        lines.append(f"Контакт: {row.contact}")
+    if row.page:
+        lines.append(f"Где: {row.page}")
+    lines.append("")
+    lines.append(text)
+    delivered = telegram_bot.notify_support("\n".join(lines))
+    if delivered:
+        row.delivered = True
+        db.commit()
+
+    return schemas.SupportOut(ok=True, delivered=delivered)
+
+
 # ------------------------------------------------------------------ фронтенд
 # Приложение отдаёт собранный фронтенд с того же адреса, что и API: один
 # веб-сервис вместо пары «статический сайт + API». Файлы лежат в frontend/,

@@ -377,6 +377,16 @@ const STRINGS = {
     strength_label: "Академическая сила",
     major_kv: "Специальность", budget_kv: "Бюджет", regions_kv: "Регионы", world: "Весь мир",
     start_swiping: "Смотреть вузы",
+    support_title: "Связь с поддержкой",
+    support_sub: "Напиши, что не работает или чего не хватает — сообщение уйдёт нам напрямую.",
+    support_placeholder: "Опиши проблему или вопрос",
+    support_contact_ph: "Куда ответить: email или @username (необязательно)",
+    support_send: "Отправить",
+    support_sending: "Отправляю…",
+    support_sent_title: "Сообщение отправлено",
+    support_sent_body: "Передали в поддержку. Ответим на указанный контакт или здесь, в аккаунте.",
+    support_again: "Написать ещё",
+    support_error: "Не получилось отправить. Проверь соединение и попробуй ещё раз.",
     nav_premium: "Premium",
     d_short: n => n < 0 ? `просрочено на ${Math.abs(n)} ${ruDays(Math.abs(n))}` : `${n} ${ruDays(n)}`,
     board_col_not_started: "Пока не начато", board_col_in_progress: "Пишу и собираю", board_col_submitted: "Отправлено", board_col_decision: "Ответ получен",
@@ -668,6 +678,16 @@ const STRINGS = {
     strength_label: "Academic strength",
     major_kv: "Major", budget_kv: "Budget", regions_kv: "Regions", world: "Worldwide",
     start_swiping: "Start swiping",
+    support_title: "Contact support",
+    support_sub: "Tell us what's broken or missing — your message goes straight to us.",
+    support_placeholder: "Describe the issue or question",
+    support_contact_ph: "Where to reply: email or @username (optional)",
+    support_send: "Send",
+    support_sending: "Sending…",
+    support_sent_title: "Message sent",
+    support_sent_body: "We've passed it to support. We'll reply to your contact or right here in your account.",
+    support_again: "Send another",
+    support_error: "Couldn't send it. Check your connection and try again.",
     nav_premium: "Premium",
     d_short: n => n < 0 ? `−${Math.abs(n)}d` : `${n}d`,
     board_col_not_started: "Not started", board_col_in_progress: "In the works", board_col_submitted: "Sent", board_col_decision: "Heard back",
@@ -5070,6 +5090,7 @@ function renderAccount() {
         <p class="auth-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}<br>${strengthLine}</p>
         ${!state.isRegistered ? guestForm : ''}
         ${premiumStatusBlockHtml()}
+        ${supportCardHtml()}
         <div class="sidebar-foot-row account-lang-theme-row" style="justify-content:center;gap:20px;margin-bottom:14px;">
           ${langSwitcher()}
           ${themeSwitcher()}
@@ -5077,6 +5098,78 @@ function renderAccount() {
         <button class="restart-btn" style="width:100%;" onclick="editOnboardingProfile()">${t('edit_profile_link')}</button>
       </div>
     </div>`;
+}
+
+/* ---------- Связь с поддержкой ---------- */
+// Состояние формы живёт вне DOM: после успешной отправки показываем
+// подтверждение, а при ошибке возвращаем черновик, чтобы текст не пропал.
+const supportState = { sending: false, sent: false, error: '', draft: '' };
+
+function supportCardHtml() {
+  if (supportState.sent) {
+    return `<div class="support-card support-card-done">
+      <div class="support-done-icon">${ICONS.check}</div>
+      <h4>${t('support_sent_title')}</h4>
+      <p class="support-sub">${t('support_sent_body')}</p>
+      <button class="restart-btn" style="width:100%;" onclick="resetSupportForm()">${t('support_again')}</button>
+    </div>`;
+  }
+  return `<div class="support-card">
+    <h4>${t('support_title')}</h4>
+    <p class="support-sub">${t('support_sub')}</p>
+    <form onsubmit="submitSupport(event)">
+      ${supportState.error ? `<div class="auth-error" role="alert">${ICONS.info}<span>${esc2(supportState.error)}</span></div>` : ''}
+      <div class="auth-field">
+        <textarea id="support-message" class="support-textarea" rows="4" maxlength="2000" required placeholder="${t('support_placeholder')}">${esc2(supportState.draft)}</textarea>
+      </div>
+      <div class="auth-field">
+        <input id="support-contact" type="text" maxlength="120" autocomplete="email" value="${esc2(state.email || '')}" placeholder="${t('support_contact_ph')}">
+      </div>
+      <button type="submit" class="lp-btn lp-btn-primary auth-submit" ${supportState.sending ? 'disabled' : ''}>
+        ${supportState.sending ? t('support_sending') : t('support_send')}
+      </button>
+    </form>
+  </div>`;
+}
+
+async function submitSupport(e) {
+  e.preventDefault();
+  if (supportState.sending) return;
+  const ta = document.getElementById('support-message');
+  const contactEl = document.getElementById('support-contact');
+  const message = (ta && ta.value || '').trim();
+  if (message.length < 3) { if (ta) ta.focus(); return; }
+  const btn = e.target.querySelector('button[type="submit"]');
+  supportState.sending = true;
+  supportState.error = '';
+  supportState.draft = message;
+  if (btn) btn.disabled = true;
+  try {
+    await apiRequest('/support', {
+      method: 'POST',
+      body: JSON.stringify({
+        message,
+        contact: (contactEl && contactEl.value || '').trim(),
+        name: state.isRegistered ? (state.email || '') : '',
+        page: 'account'
+      })
+    });
+    supportState.sending = false;
+    supportState.sent = true;
+    supportState.draft = '';
+    renderAccount();
+  } catch (err) {
+    supportState.sending = false;
+    supportState.error = t('support_error');
+    renderAccount(); // черновик вернётся в поле из supportState.draft
+  }
+}
+
+function resetSupportForm() {
+  supportState.sent = false;
+  supportState.error = '';
+  supportState.draft = '';
+  renderAccount();
 }
 
 /* ---------- Premium status (демо, без биллинга — см. main.py) ---------- */

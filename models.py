@@ -232,3 +232,23 @@ class TelegramLoginUse(Base):
     telegram_id = Column(String, index=True, nullable=False)
     auth_date = Column(Integer, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class SupportMessage(Base):
+    """Обращение в поддержку из приложения или из бота.
+
+    Сообщение сохраняется в БД (чтобы ничего не потерялось, даже если Telegram
+    недоступен) и сразу пересылается владельцу бота в Telegram — см.
+    telegram_bot.notify_support() и переменную окружения SUPPORT_CHAT_ID.
+    """
+    __tablename__ = "support_messages"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    telegram_id = Column(String, nullable=True)          # если писали из бота
+    name = Column(String, nullable=True)
+    contact = Column(String, nullable=True)              # email/@username/телефон
+    message = Column(String, nullable=False)
+    page = Column(String, nullable=True)                 # откуда пришло: экран/URL
+    delivered = Column(Boolean, default=False)           # ушло ли в Telegram

@@ -57,6 +57,16 @@ def site_url() -> str:
     return url.rstrip("/")
 
 
+def support_chat_id() -> str:
+    """Куда присылать обращения в поддержку (id чата владельца).
+
+    Задаётся переменной окружения SUPPORT_CHAT_ID на Render. Пустая строка —
+    поддержка не настроена: сообщения всё равно сохраняются в БД, но в Telegram
+    не пересылаются.
+    """
+    return (os.environ.get("SUPPORT_CHAT_ID") or "").strip()
+
+
 def bot_username() -> str:
     return (os.environ.get("TELEGRAM_BOT_USERNAME") or "").strip().lstrip("@")
 
@@ -125,6 +135,20 @@ def send_message(chat_id: int | str, text: str, keyboard: dict | None = None) ->
     if keyboard:
         payload["reply_markup"] = keyboard
     return _call("sendMessage", payload)
+
+
+def notify_support(text: str) -> bool:
+    """Пересылает текст владельцу бота. True — если Telegram принял сообщение."""
+    chat = support_chat_id()
+    if not chat:
+        log.warning("support: SUPPORT_CHAT_ID не задан, сообщение только в БД")
+        return False
+    try:
+        send_message(chat, text)
+        return True
+    except TelegramBotError as e:
+        log.warning("support: не удалось отправить: %s", e)
+        return False
 
 
 # ---------------------------------------------------------------- тексты
@@ -216,6 +240,12 @@ def site_text(update: dict) -> str:
     )
 
 
+def support_ack_text(update: dict) -> str:
+    if _lang(update) == "en":
+        return "Got it — passed your message to support. They'll get back to you here or at the contact you left."
+    return "Принял — передал сообщение в поддержку. Ответим здесь или по контакту, который ты оставил."
+
+
 def unknown_text(update: dict) -> str:
     lang = _lang(update)
     if lang == "en":
@@ -262,6 +292,24 @@ def handle_update(update: dict, sender: Callable[..., dict] | None = None) -> di
     if command == "/site":
         body = site_text(update)
         send(chat_id, body, _site_keyboard(_lang(update)))
+        return body
+    if command == "/id":
+        # Техническая команда: нужна, чтобы один раз настроить поддержку —
+        # владелец присылает свой id, и он попадает в SUPPORT_CHAT_ID.
+        body = f"Твой Telegram ID: {chat_id}"
+        send(chat_id, body)
+        return body
+    # Обычный текст без команды — это обращение в поддержку. Пересылаем
+    # владельцу бота (SUPPORT_CHAT_ID) и подтверждаем отправителю.
+    support = support_chat_id()
+    if text and not command and support and str(chat_id) != support:
+        user = msg.get("from") or {}
+        uname = "@" + user["username"] if user.get("username") else ""
+        who = " ".join(x for x in [user.get("first_name") or "", uname] if x).strip()
+        header = f"💬 Поддержка Admitly\nОт: {who or 'без имени'} (id {chat_id})\n\n"
+        notify_support(header + text)
+        body = support_ack_text(update)
+        send(chat_id, body)
         return body
     # Неизвестная команда или обычный текст — вежливая подсказка.
     body = unknown_text(update)

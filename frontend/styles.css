@@ -12784,3 +12784,42 @@ select {
   font-size: 13.5px;
   stroke-width: 2px;
 }
+
+/* ============================================================================
+   Связь с поддержкой — карточка на экране «Профиль»
+   ============================================================================ */
+.support-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  margin-bottom: 18px;
+  text-align: left;
+}
+.support-card h4 { margin: 0 0 6px; font-size: 17px; }
+.support-card .support-sub { margin: 0 0 12px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.45; }
+.support-textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.support-textarea::placeholder { color: var(--ink-soft); }
+.support-textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.support-card-done { text-align: center; }
+.support-done-icon {
+  width: 46px; height: 46px;
+  margin: 2px auto 10px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--primary);
+}
+.support-done-icon svg { width: 22px; height: 22px; }

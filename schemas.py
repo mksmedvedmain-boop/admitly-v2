@@ -243,3 +243,17 @@ class PlacementOut(CamelModel):
     id: str
     name: str
     disclosure_label: str  # -> disclosureLabel; реклама должна быть помечена явно
+
+
+# ---------------------------------------------------------------- поддержка
+class SupportIn(CamelModel):
+    """Обращение в поддержку из приложения."""
+    message: str
+    name: Optional[str] = None
+    contact: Optional[str] = None
+    page: Optional[str] = None
+
+
+class SupportOut(CamelModel):
+    ok: bool
+    delivered: bool  # ушло ли сообщение владельцу в Telegram
