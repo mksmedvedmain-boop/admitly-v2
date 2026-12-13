@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+unimatch.db
+*.db
+.DS_Store

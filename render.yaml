@@ -1,0 +1,19 @@
+# Render Blueprint для Admitly v2.
+# Один веб-сервис: FastAPI сам отдаёт фронтенд (frontend/) и API с одного адреса,
+# поэтому отдельный статический сайт и отдельный API больше не нужны.
+services:
+  - type: web
+    name: admitly-v2
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      # Фронтенд и API на одном origin, поэтому CORS нужен только для внешних клиентов.
+      - key: ADMITLY_CORS_ORIGINS
+        value: "*"
+      # Демо-режим оплаты: кнопка Premium включает подписку сразу, без Stripe.
+      - key: ADMITLY_DEMO_PREMIUM
+        value: "1"
