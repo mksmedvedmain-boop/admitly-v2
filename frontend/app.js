@@ -4371,6 +4371,34 @@ function renderObFiller(s) {
   };
   const it = items[s];
   if (!it) return '';
+  if (s === 4) {
+    const nx = ru ? [
+      { n: '01', t: 'Свайпай вузы', d: 'Каждый лайк и дизлайк уточняет профиль и Match Score.' },
+      { n: '02', t: 'Смотри шансы', d: 'Match Score и Admission Reality считаются отдельно и честно.' },
+      { n: '03', t: 'Заявки и дедлайны', d: 'Понравившиеся вузы и заявки собираются в одном месте.' }
+    ] : [
+      { n: '01', t: 'Swipe universities', d: 'Every like and pass refines your profile and Match Score.' },
+      { n: '02', t: 'Check your odds', d: 'Match Score and Admission Reality are scored separately and honestly.' },
+      { n: '03', t: 'Applications and deadlines', d: 'Saved schools and applications live in one place.' }
+    ];
+    return `<div class="ob-filler ob-next">
+    <div class="ob-filler-overlay">
+      <div class="ob-filler-head">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5a5 5 0 0 0-5.6 7L2.5 12l2.6-.7a5 5 0 1 0 4.4-8.8Z"/><path d="M6.5 7h.01M9 7h.01"/></svg>
+        <span class="ob-filler-label">${typoDash(it.label)}</span>
+      </div>
+      <div class="ob-next-grid">
+        ${nx.map(x => `<div class="ob-next-item">
+          <span class="ob-next-num">${x.n}</span>
+          <div class="ob-next-body">
+            <b>${typoDash(x.t)}</b>
+            <p>${typoDash(x.d)}</p>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+  }
   return `<div class="ob-filler">
     <div class="ob-filler-overlay">
       <div class="ob-filler-head">
