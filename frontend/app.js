@@ -4203,7 +4203,7 @@ function renderOnboarding() {
 
   document.getElementById('onboarding').innerHTML = `
     ${brandPanel}
-    <main class="ob-form-panel ${s <= 1 ? 'ob-compact' : ''}">
+    <main class="ob-form-panel ${s <= 1 ? 'ob-compact' : ''}${s === 4 ? ' ob-finished' : ''}">
       <div class="ob-card-col">
         <div class="ob-card">
           <div class="ob-mobile-bar">
