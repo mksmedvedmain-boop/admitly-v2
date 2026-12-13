@@ -141,8 +141,15 @@ def _site_keyboard(lang: str) -> dict:
 
 
 def _first_name(update: dict) -> str:
+    """Имя для приветствия — только если это настоящее имя.
+
+    В Telegram у части аккаунтов вместо имени стоит заглушка («-», «.», эмодзи,
+    пустая строка). Раньше она попадала в текст, и бот здоровался «Привет, -!».
+    Поэтому имя принимаем, только если в нём есть хотя бы одна буква.
+    """
     msg = update.get("message") or {}
-    return ((msg.get("from") or {}).get("first_name") or "").strip()
+    raw = ((msg.get("from") or {}).get("first_name") or "").strip()
+    return raw if any(ch.isalnum() for ch in raw) else ""
 
 
 def start_text(update: dict) -> str:
