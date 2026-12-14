@@ -2188,20 +2188,33 @@ function paywallModalHtml() {
       <span class="paywall-ico">${ICONS.spark}</span>
       <h3>${t('pm_h1')}</h3>
       <ul class="paywall-list">${feats.map(f => `<li>${ICONS.check}<span>${t(f)}</span></li>`).join('')}</ul>
-      <button class="lp-btn lp-btn-primary" style="width:100%;justify-content:center;" onclick="premiumBuy()">${premiumCtaLabel()}</button>
+      <button class="lp-btn lp-btn-primary" style="width:100%;justify-content:center;" onclick="premiumBuy()" ${canBuyPremium() ? '' : 'disabled'}>${premiumCtaLabel()}</button>
       <button class="premium-demo-link" onclick="closePaywall();go('premium')">${t('paywall_more')}</button>
-      <p class="paywall-note">${(state.payments && state.payments.stripe) ? t('pm_buy_note') : t('pm_demo_note')}</p>
+      <p class="paywall-note">${premiumNote()}</p>
     </div>`;
 }
 /* Подпись кнопки Premium: реальная оплата («Оформить»), демо или честное
    «не подключено» — по конфигу /payments/config с бэкенда. */
 function premiumCtaLabel() {
-  return (state.payments && state.payments.stripe) ? t('pm_buy') : t('pm_cta');
+  if (state.payments?.stripe) return t('pm_buy');
+  if (state.payments?.demo) return t('pm_cta');
+  return isRu() ? 'Оплата недоступна' : 'Payment unavailable';
+}
+
+function premiumNote() {
+  if (state.payments?.stripe) return t('pm_buy_note');
+  return state.payments?.demo ? t('pm_demo_note') : t('pm_pay_off');
+}
+
+function canBuyPremium() {
+  return state.payments?.stripe || state.payments?.demo;
 }
 /* Конфиг оплаты: {stripe: bool, demo: bool}. Публичная ручка — фронт зовёт
    её при старте, чтобы рисовать честные кнопки (никаких фейковых «Купить»). */
 async function loadPaymentsConfig() {
   try { state.payments = await apiRequest('/payments/config'); } catch (e) { state.payments = null; }
+  if (state.screen === 'premium') renderPremium();
+  if (state.paywallOpen) renderApp();
 }
 /* Действие «оформить Premium»: Stripe подключён — уводим на страницу оплаты
    (POST /payments/checkout-session отдаёт url); не подключён, но демо-режим —
@@ -3847,7 +3860,6 @@ function initLpMarqueeScroll() {
 }
 
 function renderOnboarding() {
-  bindObFitResize();
   const p = state.profile;
   const s = state.obStep;
   const isStepChange = s !== lastAnimatedObStep;
@@ -4022,7 +4034,7 @@ function renderOnboarding() {
         <div class="kv"><div class="k">${t('degree_label')}</div><div class="v">${t('degree_' + p.degreeLevel)}</div></div>
         <div class="kv"><div class="k">${t('budget_kv')}</div><div class="v">${fmtMoney(p.budget)}</div></div>
         <div class="kv"><div class="k">${t('regions_kv')}</div><div class="v">${p.continents.length ? p.continents.map(c => contName(c)).join(', ') : t('world')}</div></div>
-        ${eng ? `<div class="kv"><div class="k">${state.lang === 'ru' ? 'Английский' : 'English'}</div><div class="v" style="font-family:var(--font-body);font-size:12.5px;">${state.lang === 'en' ? eng.label_en : eng.label_ru}</div></div>` : ''}
+        ${eng ? `<div class="kv"><div class="k">${state.lang === 'ru' ? 'Английский' : 'English'}</div><div class="v" >${state.lang === 'en' ? eng.label_en : eng.label_ru}</div></div>` : ''}
       </div>`;
     navHtml = `
       <button class="btn btn-ghost" onclick="obBack()">${t('back')}</button>
@@ -4050,7 +4062,7 @@ function renderOnboarding() {
       </div>
       <div class="ob-steps">
         ${stepTitles.map((title, i) => `
-          <div class="ob-step-row ${i < s ? 'done' : ''} ${i === s ? 'current' : ''}">
+          <div ${i === s ? 'aria-current="step"' : ''} class="ob-step-row ${i < s ? 'done' : ''} ${i === s ? 'current' : ''}">
             <div class="ob-step-dot">${i < s ? ICONS.check : i + 1}</div>
             <div class="ob-step-label">${title}</div>
           </div>`).join('')}
@@ -4086,8 +4098,6 @@ function renderOnboarding() {
     if (categoryScroll) categoryScroll.scrollLeft = prevCategoryScrollLeft;
   }
 
-  fitObStepZero();
-  // Анимацию запускаем ПОСЛЕ замера высоты: transform у детей иначе раздувает scrollHeight.
   playObEntrance(isStepChange);
   paintAllRanges(document.getElementById('onboarding'));
 }
@@ -4162,57 +4172,6 @@ function pickPop(selector) {
     const el = document.querySelector(selector);
     if (!el || !(el.classList.contains('active'))) return;
     el.classList.remove('pick-pop'); void el.offsetWidth; el.classList.add('pick-pop');
-  });
-}
-
-// Подстраховка для шага 0 ("Расскажи о своей учёбе") на десктопе: там
-// больше всего полей (GPA, степень, 3 теста, специальность), и даже
-// с компактными отступами (.ob-compact в styles.css) контент может не
-// влезть по высоте на невысоких окнах/ноутбучных экранах — тогда вместо
-// внутреннего скролла мы аккуратно уменьшаем всю колонку целиком (scale),
-// чтобы страницу вообще не нужно было листать. На шагах 1-3 и на мобильном
-// (там уже своя, более узкая, компоновка) ничего не трогаем.
-function fitObStepZero() {
-  const col = document.querySelector('.ob-card-col');
-  const panel = document.querySelector('.ob-form-panel');
-  if (!col || !panel) return;
-
-  // Сбрасываем предыдущее масштабирование перед измерением — иначе
-  // scrollHeight будет считаться уже от уменьшенной версии.
-  col.style.transform = '';
-  col.style.transformOrigin = '';
-  col.style.height = '';
-  col.style.marginBottom = '';
-
-  if (state.obStep !== 0 || window.innerWidth < 981) return;
-
-  const panelStyle = getComputedStyle(panel);
-  const available = window.innerHeight - parseFloat(panelStyle.paddingTop) - parseFloat(panelStyle.paddingBottom);
-  const natural = col.scrollHeight;
-
-  if (natural > available && available > 0) {
-    // Нижняя граница 0.78, чтобы на совсем маленьких окнах текст не
-    // становился нечитаемым — дальше это уже крайний случай, а не
-    // типичный десктоп, под который сделана эта подстройка.
-    const scale = Math.max(available / natural, 0.78);
-    col.style.transformOrigin = 'top center';
-    col.style.transform = `scale(${scale})`;
-    // transform не меняет фактически занимаемое место в потоке — сами
-    // проставляем итоговую высоту и отрицательный отступ, чтобы под
-    // уменьшенной колонкой не оставалось пустого места.
-    col.style.height = (natural * scale) + 'px';
-    col.style.marginBottom = (natural * scale - natural) + 'px';
-  }
-}
-
-let obFitResizeBound = false;
-function bindObFitResize() {
-  if (obFitResizeBound) return;
-  obFitResizeBound = true;
-  let resizeTimer = null;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(fitObStepZero, 120);
   });
 }
 
@@ -5380,24 +5339,21 @@ function renderDiscover() {
         <div class="hero-card-photo uni-visual-host">
           ${uniVisual(u, isTop)}
         </div>
-        <div class="hero-card-scrim"></div>
-        <div class="hero-badge badge-${u._reality}">${state.lang === 'ru' ? 'Шанс' : 'Chance'}: ${chanceLabel(u._reality)}</div>
         ${isTop ? `<div class="swipe-stamp like" id="stamp-like">LIKE</div><div class="swipe-stamp nope" id="stamp-nope">NOPE</div>` : ''}
         <div class="hero-card-content">
           <h3>${u.name}</h3>
-          <p class="hero-card-loc"><span class="loc-icon">${ICONS.pin}</span>${u.city}, ${cName(u.country)}${uniFactsLine(u) ? ' · ' + uniFactsLine(u) : ''}</p>
-          ${grantBadge(u)}
-          <p class="hero-card-tagline">${uniTagline(u)}</p>
-          <ul class="hero-card-points">
-            ${quickTakeaway(u).plus.map(p => `<li class="qt-plus">${ICONS.check}<span>${typoDash(p)}</span></li>`).join('')}
-            ${quickTakeaway(u).minus.map(m => `<li class="qt-minus">${ICONS.x}<span>${typoDash(m)}</span></li>`).join('')}
-          </ul>
+          <p class="hero-card-loc"><span class="loc-icon">${ICONS.pin}</span>${u.city}, ${cName(u.country)}</p>
           <div class="hero-stat-row">
             <div class="hero-stat"><div class="v">${u._match}%</div><div class="l">${state.lang === 'ru' ? 'Совпадение' : 'Match'}</div></div>
             <div class="hero-stat"><div class="v">${chanceLabel(u._reality)}</div><div class="l">${state.lang === 'ru' ? 'Шанс' : 'Chance'}</div></div>
             <div class="hero-stat"><div class="v">${Math.max(1, Math.round(u.acceptance * 100))}%</div><div class="l">${state.lang === 'ru' ? 'Приём' : 'Admit rate'}</div></div>
             <div class="hero-stat"><div class="v">${costInfo(u, state.profile).total ? fmtMoney(costInfo(u, state.profile).total) : (state.lang === 'ru' ? 'Бесплатно' : 'Free')}</div><div class="l">${state.lang === 'ru' ? 'В год с\u00A0жильём' : 'Per year, all-in'}</div></div>
           </div>
+          ${grantBadge(u)}
+          <ul class="hero-card-points">
+            ${quickTakeaway(u).plus.map(p => `<li class="qt-plus">${ICONS.check}<span>${typoDash(p)}</span></li>`).join('')}
+            ${quickTakeaway(u).minus.map(m => `<li class="qt-minus">${ICONS.x}<span>${typoDash(m)}</span></li>`).join('')}
+          </ul>
         </div>
       </div>`;
     }).join('');
@@ -5415,6 +5371,7 @@ function renderDiscover() {
 
   document.getElementById('content').innerHTML = `
     <div class="discover-hero${hasUpcoming ? ' has-upcoming' : ''}">
+      <div class="discover-main">
       ${catalogSearchHtml()}
       <div class="hero-topbar">
         <div class="hero-progress">${Array.from({ length: Math.max(dotsCount, 1) }).map((_, i) => `<span class="hero-progress-dot${i === 0 ? ' active' : ''}"></span>`).join('')}</div>
@@ -5424,7 +5381,6 @@ function renderDiscover() {
       ${catalogUpdatedLabel() ? `<p class="catalog-fresh"><span class="cf-dot"></span>${catalogUpdatedLabel()}</p>` : ''}
       <div class="hero-stage">
         <div class="hero-card-stack">${cardsHtml}</div>
-        ${state.deckLoading || state.filtersPending || state.deckError ? '' : upcomingUniversitiesHtml(deck)}
         ${liked.length ? `<button class="hero-avatar-stack" onclick="go('matches')" aria-label="${t('your_matches', liked.length)}">
           ${liked.slice(-3).reverse().map(u => `<div class="hero-avatar" style="${cardPhotoStyle(u)}"></div>`).join('')}
           <div class="hero-avatar-count">${liked.length}</div>
@@ -5436,6 +5392,8 @@ function renderDiscover() {
         <button class="action-btn like big" onclick="swipeTop('like')" aria-label="${state.lang === 'ru' ? 'Нравится' : 'Like'}">${ICONS.heart}</button>
       </div>
       <div class="undo-row"><button class="undo-btn" onclick="undoSwipe()" ${(state.swipeHistory || []).length ? '' : 'disabled'} title="Backspace">${ICONS.undo}<span>${state.lang === 'ru' ? 'Вернуть прошлую карточку' : 'Bring back last card'}</span></button></div>` : ''}
+      </div>
+        ${state.deckLoading || state.filtersPending || state.deckError ? '' : upcomingUniversitiesHtml(deck)}
     </div>
     <div class="hero-panel-overlay${state.discoverPanelOpen ? ' open' : ''}" onclick="toggleDiscoverPanel(false)"></div>
     <div class="hero-panel${state.discoverPanelOpen ? ' open' : ''}">
@@ -5486,6 +5444,11 @@ function attachSwipeHandlers(topId) {
     if (!dragging) return;
     const pt = e.touches ? e.touches[0] : e;
     curX = pt.clientX - startX; curY = pt.clientY - startY;
+    if (e.touches && Math.abs(curY) > Math.abs(curX)) {
+      curX = curY = velocity = 0;
+      pointerUp();
+      return;
+    }
     const now = Date.now();
     const dt = now - lastTime;
     if (dt > 0) velocity = (curX - lastX) / dt; // px/ms — скорость движения пальца прямо сейчас
@@ -5516,6 +5479,10 @@ function attachSwipeHandlers(topId) {
   card.addEventListener('touchstart', pointerDown, { passive: true });
   card.addEventListener('touchmove', pointerMove, { passive: true });
   card.addEventListener('touchend', pointerUp);
+  card.addEventListener('touchcancel', () => {
+    curX = curY = velocity = 0;
+    pointerUp();
+  });
 }
 
 async function doSwipe(direction, velocity) {
@@ -6206,10 +6173,10 @@ function renderPremium() {
   }
   const best = ins[0];
   const feats = [
-    { ico: ICONS.sliders, t: 'pm_f_sim', d: 'pm_f_sim_d', live: true },
-    { ico: ICONS.calendar, t: 'pm_f_cal', d: 'pm_f_cal_d', live: true },
-    { ico: ICONS.book, t: 'pm_f_pdf', d: 'pm_f_pdf_d', live: true },
-    { ico: ICONS.user, t: 'pm_f_share', d: 'pm_f_share_d', live: true }
+    { ico: ICONS.sliders, t: 'pm_f_sim', d: 'pm_f_sim_d' },
+    { ico: ICONS.calendar, t: 'pm_f_cal', d: 'pm_f_cal_d' },
+    { ico: ICONS.book, t: 'pm_f_pdf', d: 'pm_f_pdf_d' },
+    { ico: ICONS.user, t: 'pm_f_share', d: 'pm_f_share_d' }
   ];
   const insightRows = shown.map(r => `
     <li class="pm-row" ${on ? `onclick="viewUniversity(${r.u.id})"` : ''}>
@@ -6222,14 +6189,7 @@ function renderPremium() {
   const P = {
     forever: ru ? ' / навсегда' : ' / forever',
     month: ru ? ' / месяц' : ' / month',
-    now: ru ? 'сейчас' : 'now',
     current: ru ? 'Текущий план' : 'Current plan',
-    basic: ru ? 'Базовый' : 'Basic',
-    included: ru ? 'Что входит' : "What's included",
-    payTitle: ru ? 'Оплата' : 'Payment',
-    payText: ru ? 'Платим через защищённую страницу банка. Данные карты не попадают в сервис.' : 'Payment goes through a secure bank page. Card details never reach the service.',
-    terms: ru ? 'Условия' : 'Terms',
-    rows: ru ? ['Разбор шансов', 'Сравнение вузов', 'Экспорт плана'] : ['Chance breakdown', 'School comparison', 'Plan export'],
     note: ru ? 'Отменить можно в любой момент, доступ останется до конца оплаченного периода.' : 'Cancel anytime — access lasts until the end of the paid period.',
     price: '490 ₽',
     free: '0 ₽'
@@ -6238,9 +6198,9 @@ function renderPremium() {
   const planCta = on
     ? `<div class="pm-on"><span>${ICONS.check}</span>${t('pm_cta_active')}</div>
        <div class="pm-actions"><button class="btn btn-primary" onclick="go('matches')">${t('pm_go_sim')}</button><button class="btn btn-ghost" onclick="doExportCalendar()">${t('pm_go_cal')}</button><button class="btn btn-ghost" onclick="shareShortlist()">${t('pm_go_share')}</button></div>
-       <button class="premium-demo-link" onclick="devRevokePremium()">${t('premium_demo_revoke')}</button>`
-    : `<button class="pv-btn p" onclick="premiumBuy()">${premiumCtaLabel()}</button>
-       <p class="pv-note">${t('pm_demo_note')}</p>`;
+       ${state.payments?.demo && !state.payments.stripe ? `<button class="premium-demo-link" onclick="devRevokePremium()">${t('premium_demo_revoke')}</button>` : ''}`
+    : `<button class="pv-btn p" onclick="premiumBuy()" ${canBuyPremium() ? '' : 'disabled'}>${premiumCtaLabel()}</button>
+       <p class="pv-note">${premiumNote()} ${state.payments?.stripe ? P.note : ''}</p>`;
 
   document.getElementById('content').innerHTML = `
   <div class="pm pm-merged ${enter ? 'pm-enter' : ''}">
@@ -6249,18 +6209,15 @@ function renderPremium() {
         <h1 class="content-title">Premium</h1>
         <p class="content-sub">${t('pm_lead')}</p>
       </div>
-      <div class="pg-count"><b>${on ? P.price : P.free}</b><span>${P.now}</span></div>
     </div>
 
-    <div class="pv-wrap">
-      <div class="pv-grid">
         <div class="pv-main">
           <div class="pv-plans">
             <div class="pv-plan">
               <h3>${t('pm_free_title')}</h3>
               <div class="pv-price">${P.free}<span>${P.forever}</span></div>
               <ul class="pv-list">${[1, 2, 3, 4].map(n => `<li>${tick}<span>${t('pm_free_' + n)}</span></li>`).join('')}</ul>
-              <button class="pv-btn n" ${on ? '' : 'disabled'}>${on ? P.basic : P.current}</button>
+              ${on ? '' : `<p class="pv-current">${P.current}</p>`}
             </div>
             <div class="pv-plan on">
               <h3>${t('pm_pro_title')}</h3>
@@ -6282,34 +6239,17 @@ function renderPremium() {
             ${shown.length ? `
             <div class="pm-insight-wrap">
               <ul class="pm-rows ${on ? '' : 'blurred'}" ${on ? '' : 'aria-hidden="true"'}>${insightRows}</ul>
-              ${on ? '' : `<div class="pm-lock"><span class="sim-teaser-lock">${ICONS.lock}</span><button class="lp-btn lp-btn-primary" onclick="premiumBuy()">${t('pm_unlock_insight')}</button></div>`}
+              ${on ? '' : `<div class="pm-lock"><span class="sim-teaser-lock">${ICONS.lock}</span><button class="lp-btn lp-btn-primary" onclick="premiumBuy()" ${canBuyPremium() ? '' : 'disabled'}>${t('pm_unlock_insight')}</button></div>`}
             </div>` : ''}
           </section>
         </div>
-
-        <aside class="pv-rail">
-          <div class="pv-card">
-            <h4>${P.included}</h4>
-            ${P.rows.map(r => `<div class="pv-row"><i></i>${r}</div>`).join('')}
-            <div class="pv-note">${P.note}</div>
-          </div>
-          <div class="pv-card">
-            <h5>${P.payTitle}</h5>
-            <p>${P.payText}</p>
-            <a href="#" onclick="event.preventDefault()">${P.terms}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-            </a>
-          </div>
-        </aside>
-      </div>
-    </div>
 
     <h2 class="pm-h2">${t('pm_features')}</h2>
     <div class="pm-feats">
       ${feats.map((f, i) => `
       <article class="pm-feat" style="--i:${i}">
         <span class="pm-feat-ico">${f.ico}</span>
-        <div><h3>${t(f.t)} <em class="pm-tag ${f.live ? 'live' : ''}">${t(f.live ? 'pm_tag_live' : 'pm_tag_soon')}</em></h3><p>${t(f.d)}</p></div>
+        <div><h3>${t(f.t)}</h3><p>${t(f.d)}</p></div>
       </article>`).join('')}
     </div>
   </div>`;
