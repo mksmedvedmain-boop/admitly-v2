@@ -13205,3 +13205,128 @@ html[data-theme="dark"] .lp-hero-beta-pill {
   color: var(--brand-ink-soft);
   opacity: 1;
 }
+
+/* ============================================================
+   Онбординг: пустое состояние специальностей
+   ============================================================ */
+.major-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 26px 18px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  text-align: center;
+}
+.major-empty-ico {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary-100);
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.major-empty-ico svg { width: 17px; height: 17px; }
+.major-empty b { font-size: 13px; font-weight: 600; color: var(--ink); }
+.major-empty span { font-size: 12px; color: var(--ink-faint); max-width: 34ch; }
+
+/* ============================================================
+   Поддержка — отдельный экран вместо длинного низа профиля
+   ============================================================ */
+.support-screen {
+  max-width: 640px;
+  margin: 6px auto 0;
+}
+.support-screen .support-card { margin: 0; }
+.account-support-btn {
+  margin-bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.content-header .btn-ghost { display: inline-flex; align-items: center; gap: 7px; }
+.content-header .btn-ghost svg { width: 15px; height: 15px; }
+
+/* ============================================================
+   Premium: «Подробнее о Premium» внизу экрана
+   ============================================================ */
+.pm-more {
+  margin-top: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+.pm-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.pm-more summary::-webkit-details-marker { display: none; }
+.pm-more summary svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-faint);
+  transition: transform .2s ease;
+  flex: 0 0 16px;
+}
+.pm-more[open] summary svg { transform: rotate(180deg); }
+.pm-more-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 26px;
+  padding: 2px 20px 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.pm-more-col h3 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 9px;
+}
+.pm-more-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.pm-more-col li {
+  position: relative;
+  padding-left: 15px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.pm-more-col li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.pm-more-col p { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); margin: 0 0 8px; }
+.pm-more-note {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  color: var(--ink-faint) !important;
+}
+@media (max-width: 760px) {
+  .pm-more-body { grid-template-columns: 1fr; gap: 18px; }
+}

@@ -173,10 +173,8 @@ const MAJOR_CATEGORIES = [
   {
     key: 'social', label: 'Social Sciences', label_ru: 'Социальные науки', icon: 'compass', majors: [
       { value: 'Psychology', ru: 'Психология' },
-      { value: 'Political Science', ru: 'Политология' },
       { value: 'Sociology', ru: 'Социология' },
       { value: 'International Relations', ru: 'Международные отношения' },
-      { value: 'Public Policy', ru: 'Государственная политика' },
       { value: 'Anthropology', ru: 'Антропология' }
     ]
   },
@@ -203,6 +201,8 @@ const MAJOR_CATEGORIES = [
   },
   {
     key: 'law', label: 'Law & Government', label_ru: 'Право и госуправление', icon: 'scale', majors: [
+      { value: 'Political Science', ru: 'Политология' },
+      { value: 'Public Policy', ru: 'Госуправление' },
       { value: 'Pre-Law', ru: 'Пре-лоу (подготовка к юрфаку)' },
       { value: 'Criminal Justice', ru: 'Уголовное право и юстиция' }
     ]
@@ -1572,7 +1572,7 @@ let state = {
   deckLoading: false, // true пока идёт GET /universities — Discover рисует skeleton-карточки вместо пустоты
   discoverPanelOpen: false, // true = открыта выезжающая панель (фильтры/профиль/matches/DNA) поверх hero-карточки
   obStep: 0,
-  obMajorCategory: 'cs',
+  obMajorCategory: null,
   lang: 'ru',
   guestId: null,
   userId: null,
@@ -1586,8 +1586,8 @@ let state = {
       IELTS: { taken: false, score: 7 },
       TOEFL: { taken: false, score: 95 }, DET: { taken: false, score: 120 }, IB: { taken: false, score: 36 }, EGE: { taken: false, score: 250 }
     },
-    major: 'Computer Science',
-    majors: ['Computer Science'],
+    major: null,
+    majors: [],
     degreeLevel: 'bachelor',
     size: [], setting: [], climate: [], research: 3, budget: 40000, needsAid: null,
     continents: [], countries: [],
@@ -2525,7 +2525,7 @@ function backToLanding() {
   if (state.profileBeforeEdit) {
     state.profile = state.profileBeforeEdit;
     state.profileBeforeEdit = null;
-    state.obMajorCategory = findMajorCategory(state.profile.major);
+    state.obMajorCategory = state.profile.major ? findMajorCategory(state.profile.major) : null;
     document.getElementById('onboarding').classList.add('hidden');
     document.getElementById('mainapp').classList.remove('hidden');
     go(state.profileEditFrom || 'discover');
@@ -4127,6 +4127,7 @@ function renderOnboarding() {
   let navHtml = '';
 
   if (s === 0) {
+    const activeMajorCategory = MAJOR_CATEGORIES.find(c => c.key === state.obMajorCategory) || null;
     inner += `
       <div class="ob-card-heading">
       <p class="ob-eyebrow">${t('step_of', 1)}</p>
@@ -4172,19 +4173,24 @@ function renderOnboarding() {
             </button>`).join('')}
         </div>
         <h2 id="major-label">${isRu() ? 'Специальности' : 'Majors'}</h2>
-        <p class="study-hint">${isRu() ? 'Можно выбрать несколько, в том числе из разных направлений.' : 'Pick one or more, even across fields.'}</p>
+        <p class="study-hint">${isRu() ? 'Сначала выбери направление, затем отметь одну или несколько специальностей — можно из разных направлений.' : 'Pick a field first, then select one or more majors — even across fields.'}</p>
         <div class="major-grid" id="major-options" role="group" aria-labelledby="major-label">
-          ${(MAJOR_CATEGORIES.find(c => c.key === state.obMajorCategory) || MAJOR_CATEGORIES[0]).majors.map(m => `
+          ${activeMajorCategory ? activeMajorCategory.majors.map(m => `
             <button type="button" class="major-card ${p.majors.includes(m.value) ? 'active' : ''}" aria-pressed="${p.majors.includes(m.value)}" onclick="setMajor('${m.value}')">
               <span class="study-check" aria-hidden="true">${p.majors.includes(m.value) ? ICONS.check : ''}</span>
               <span class="major-name">${majorLabel(m.value)}</span>
-            </button>`).join('')}
+            </button>`).join('') : `
+            <div class="major-empty">
+              <span class="major-empty-ico" aria-hidden="true">${ICONS.compass}</span>
+              <b>${isRu() ? 'Пока ничего не выбрано' : 'Nothing selected yet'}</b>
+              <span>${isRu() ? 'Выбери направление выше — покажем специальности.' : 'Choose a field above to see majors.'}</span>
+            </div>`}
         </div>
         <p class="study-summary" role="status"><b>${isRu() ? 'Выбрано' : 'Selected'} (${p.majors.length})</b> <span id="study-list"></span></p>
       </div>`;
     navHtml = `
       <span></span>
-      <button class="btn btn-primary" onclick="obNext()">${t('next')}</button>`;
+      <button class="btn btn-primary" onclick="obNext()" ${p.majors.length ? '' : 'disabled aria-disabled="true"'}>${t('next')}</button>`;
   } else if (s === 1) {
     inner += `
       <div class="ob-card-heading">
@@ -4937,7 +4943,13 @@ function paintRange(el) {
 function paintAllRanges(root) {
   (root || document).querySelectorAll('input[type=range]').forEach(paintRange);
 }
-function obNext() { if (state.obStep < 4) state.obStep++; renderOnboarding(); }
+function obNext() {
+  if (state.obStep === 0 && !state.profile.majors.length) {
+    toast(isRu() ? 'Выбери хотя бы одну специальность' : 'Pick at least one major');
+    return;
+  }
+  if (state.obStep < 4) state.obStep++; renderOnboarding();
+}
 function obBack() { if (state.obStep > 0) state.obStep--; renderOnboarding(); }
 
 async function finishOnboarding() {
@@ -4988,7 +5000,7 @@ function editOnboardingProfile() {
   state.profileEditFrom = state.screen;
   state.discoverPanelOpen = false;
   state.obStep = 0;
-  state.obMajorCategory = findMajorCategory(state.profile.major);
+  state.obMajorCategory = state.profile.major ? findMajorCategory(state.profile.major) : null;
   lastAnimatedObStep = -1;
   document.getElementById('mainapp').classList.add('hidden');
   document.getElementById('onboarding').classList.remove('hidden');
@@ -5041,6 +5053,7 @@ function renderApp() {
   else if (state.screen === 'dna') renderDNA();
   else if (state.screen === 'account') renderAccount();
   else if (state.screen === 'premium') renderPremium();
+  else if (state.screen === 'support') renderSupport();
   injectPremiumPill();
   const paywallRoot = document.getElementById('paywall-root');
   if (paywallRoot) paywallRoot.innerHTML = paywallModalHtml();
@@ -5185,7 +5198,7 @@ function renderAccount() {
         <p class="auth-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}<br>${strengthLine}</p>
         ${!state.isRegistered ? guestForm : ''}
         ${premiumStatusBlockHtml()}
-        ${supportCardHtml()}
+        <button class="restart-btn account-support-btn" onclick="go('support')">${t('support_title')}</button>
         <div class="sidebar-foot-row account-lang-theme-row" style="justify-content:center;gap:20px;margin-bottom:14px;">
           ${langSwitcher()}
           ${themeSwitcher()}
@@ -5228,6 +5241,21 @@ function supportCardHtml() {
   </div>`;
 }
 
+/* Поддержка — отдельный экран, а не блок внизу профиля: на десктопе
+   профиль был длинным, и до формы приходилось долго листать. */
+function renderSupport() {
+  const ru = isRu();
+  document.getElementById('content').innerHTML = `
+    <div class="content-header">
+      <div>
+        <h1 class="content-title">${t('support_title')}</h1>
+        <p class="content-sub">${ru ? 'Опиши проблему или вопрос — сообщение уйдёт нам напрямую.' : 'Describe the issue or question — your message goes straight to us.'}</p>
+      </div>
+      <button class="btn btn-ghost" onclick="go('account')">${ICONS.arrowLeft}<span>${ru ? 'Назад в профиль' : 'Back to profile'}</span></button>
+    </div>
+    <div class="support-screen">${supportCardHtml()}</div>`;
+}
+
 async function submitSupport(e) {
   e.preventDefault();
   if (supportState.sending) return;
@@ -5253,11 +5281,11 @@ async function submitSupport(e) {
     supportState.sending = false;
     supportState.sent = true;
     supportState.draft = '';
-    renderAccount();
+    renderApp();
   } catch (err) {
     supportState.sending = false;
     supportState.error = t('support_error');
-    renderAccount(); // черновик вернётся в поле из supportState.draft
+    renderApp(); // черновик вернётся в поле из supportState.draft
   }
 }
 
@@ -5265,7 +5293,7 @@ function resetSupportForm() {
   supportState.sent = false;
   supportState.error = '';
   supportState.draft = '';
-  renderAccount();
+  renderApp();
 }
 
 /* ---------- Premium status (демо, без биллинга — см. main.py) ---------- */
@@ -5766,7 +5794,6 @@ function renderDiscover() {
         <button class="hero-icon-btn" onclick="toggleDiscoverPanel(true)" aria-label="${t('filters_title')}">${ICONS.sliders}</button>
       </div>
       <p class="hero-subtitle">${subText}</p>
-      ${catalogUpdatedLabel() ? `<p class="catalog-fresh"><span class="cf-dot"></span>${catalogUpdatedLabel()}</p>` : ''}
       <div class="hero-stage">
         <div class="hero-card-stack">${cardsHtml}</div>
         ${state.deckLoading || state.filtersPending || state.deckError ? '' : upcomingUniversitiesHtml(deck)}
@@ -6661,6 +6688,26 @@ function renderPremium() {
         <div><h3>${t(f.t)} <em class="pm-tag ${f.live ? 'live' : ''}">${t(f.live ? 'pm_tag_live' : 'pm_tag_soon')}</em></h3><p>${t(f.d)}</p></div>
       </article>`).join('')}
     </div>
+
+    <details class="pm-more">
+      <summary>${ru ? 'Подробнее о Premium' : 'More about Premium'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="pm-more-body">
+        <div class="pm-more-col">
+          <h3>${ru ? 'Что входит' : 'What is included'}</h3>
+          <ul>
+            <li>${ru ? 'Симулятор «что если»: видно, насколько вырастут шансы, если подтянуть GPA или балл теста.' : '“What if” simulator: see how much your chances grow with a better GPA or test score.'}</li>
+            <li>${ru ? 'PDF-отчёт по вузу — совпадение, шансы и план подготовки на одной странице.' : 'A PDF report per university — match, chances and a prep plan on one page.'}</li>
+            <li>${ru ? 'Календарь дедлайнов с напоминаниями и выгрузкой в свой календарь.' : 'Deadlines calendar with reminders and calendar export.'}</li>
+            <li>${ru ? 'Доступ для родителя или консультанта — только просмотр списка и шансов.' : 'Parent or counsellor access — view-only shortlist and chances.'}</li>
+          </ul>
+        </div>
+        <div class="pm-more-col">
+          <h3>${ru ? 'Когда и сколько' : 'When and how much'}</h3>
+          <p>${ru ? 'Premium появится после завершения беты. Планируемая цена — 190 ₽ в месяц, отменить можно в любой момент.' : 'Premium arrives after the beta ends. Planned price is 190 ₽ per month, cancel anytime.'}</p>
+          <p class="pm-more-note">${ru ? 'Пока идёт бета, всё, что уже работает, бесплатно: подбор, Match Score, шансы, доска заявок и DNA-профиль. Платить сейчас ничего не нужно.' : 'During the beta everything that already works is free: matching, Match Score, chances, application board and DNA profile. Nothing to pay now.'}</p>
+        </div>
+      </div>
+    </details>
   </div>`;
 }
 
@@ -7395,7 +7442,7 @@ async function loadSessionForUser(userId) {
   state.profile.size = normalizeMultiSelect(state.profile.size);
   state.profile.setting = normalizeMultiSelect(state.profile.setting);
   state.profile.climate = normalizeMultiSelect(state.profile.climate);
-  state.obMajorCategory = findMajorCategory(state.profile.major);
+  state.obMajorCategory = state.profile.major ? findMajorCategory(state.profile.major) : null;
 
   // 2) уже лайкнутые вузы — GET /users/{id}/matches (нужны для экранов Matches/DNA)
   try {
