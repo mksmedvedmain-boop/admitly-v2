@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preload" href="assets/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <title>Admitly — Find your fit</title>
   <meta name="description"
     content="Admitly — сервис подбора университетов через свайпы. Match Score показывает совпадение по вкусу, Admission Reality — оценку шансов на поступление по твоим баллам (в демо-версии диапазоны смоделированы).">
@@ -29,21 +30,13 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta property="og:image" content="assets/admitly-logo.png">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Onest: кириллица и латиница в одной гарнитуре, геометрия близка к логотипу Admitly.
        Unbounded: дисплейный шрифт для крупных заголовков и числительных (01–04,
        330, 40/1) — та пара Onest + Unbounded, что и задумывалась. -->
   <!-- Space Grotesk: отдельный шрифт для числовых значений (слайдеры GPA/SAT,
        наука, бюджет, скоринги). Геометрия близка к Onest, но цифры более
        характерные и читаются как «цифры продукта», а не как текст. -->
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800;900&display=swap">
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap">
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261213-v6">
+  <link rel="stylesheet" href="styles.css?v=20261214-v7">
 </head>
 
 <body>
@@ -74,7 +67,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
   <script src="unidata.js?v=20261119-audit"></script>
-  <script src="app.js?v=20261213-v6"></script>
+  <script src="app.js?v=20261214-v7"></script>
 </body>
 
 </html>

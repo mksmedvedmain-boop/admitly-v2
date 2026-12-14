@@ -20,7 +20,7 @@ function updateFavicon() {
   try {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#15181D' : '#F4F5F9');
+    if (meta) meta.setAttribute('content', dark ? '#101B30' : '#F4F5F9');
     const link = document.getElementById('favicon');
     if (link) link.setAttribute('href', dark ? 'assets/favicon-48-dark.png' : 'assets/favicon-48.png');
   } catch (e) { }
@@ -406,7 +406,7 @@ const STRINGS = {
     cal_export: "Дедлайны в календарь", cal_done: "Файл .ics скачан — открой его в Google Calendar, Apple Calendar или Outlook", cal_empty: "Нет активных заявок для экспорта",
     cal_note: "Ориентировочная дата, проверь её на сайте приёмной комиссии вуза. Создано в Admitly.",
     pm_h1: "Узнай, сколько баллов не хватает до шанса повыше",
-    pm_lead: "Симулятор показывает, как изменится твой шанс, если поднять GPA или балл теста, и в каких вузах это реально что-то даст.",
+    pm_lead: "Узнай, в каких вузах твои шансы вырастут, если улучшить средний балл или результат экзамена.",
     pm_cta: "Включить Premium для теста", pm_cta_active: "Premium активен", pm_demo_note: "Оплата ещё не подключена: кнопка включает Premium сразу и бесплатно — чтобы всё попробовать.",
     pm_buy: "Оформить Premium", pm_buy_note: "Оплата картой на защищённой странице Stripe. Premium включается сразу после оплаты.",
     pm_pay_off: "Оплата ещё не подключена — сообщим, когда запустим", pm_pay_check: "Проверяем статус Premium…",
@@ -2448,7 +2448,6 @@ async function setDiscoverBudget(value) {
 const OB_STEPS = ['About you', 'Grades & exams', 'Preferences', 'Where to study', 'Ready'];
 let obPop = null; // что именно только что появилось (плашка баллов теста / панель стран) — анимируем только это
 let lastAnimatedObStep = -1; // анимация появления шага должна проигрываться только при реальном переходе между шагами, а не при каждом клике внутри шага
-let lastAnimatedMajorCategory = null; // то же самое для сетки специальностей — переигрываем только когда реально сменилась категория
 
 /* ============================================================
    LANDING PAGE
@@ -4030,8 +4029,6 @@ function renderOnboarding() {
   const s = state.obStep;
   const isStepChange = s !== lastAnimatedObStep;
   lastAnimatedObStep = s;
-  const isCategoryChange = state.obMajorCategory !== lastAnimatedMajorCategory;
-  lastAnimatedMajorCategory = state.obMajorCategory;
 
   const prevCategoryScroll = document.querySelector('.category-scroll');
   const prevCategoryScrollLeft = (prevCategoryScroll && !isStepChange) ? prevCategoryScroll.scrollLeft : 0;
@@ -4077,22 +4074,24 @@ function renderOnboarding() {
             ${chip(t('degree_phd'), p.degreeLevel === 'phd', `setDegreeLevel('phd')`)}
           </div>
         </div>
-      <div class="field">
-        <label>${t('major_label')}</label>
-        <p class="field-hint">${t('multi_select_hint')}</p>
-        <div class="category-scroll ${isStepChange ? 'stagger-in' : ''}">
+      <div class="field study-choice">
+        <h2 id="area-label">${isRu() ? 'Выбери направление' : 'Choose a field'}</h2>
+        <div class="category-scroll" role="group" aria-labelledby="area-label">
           ${MAJOR_CATEGORIES.map(c => `
-            <button type="button" class="category-chip ${state.obMajorCategory === c.key ? 'active' : ''}" aria-pressed="${state.obMajorCategory === c.key}" onclick="setMajorCategory('${c.key}')">
-              <span class="category-chip-icon">${ICONS[c.icon]}</span><span>${categoryLabel(c)}</span>
+            <button type="button" class="category-chip ${state.obMajorCategory === c.key ? 'active' : ''}" aria-controls="major-options" aria-pressed="${state.obMajorCategory === c.key}" onclick="setMajorCategory('${c.key}')">
+              <span class="category-chip-icon" aria-hidden="true">${ICONS[c.icon]}</span><span>${categoryLabel(c)}</span>
             </button>`).join('')}
         </div>
-        <div class="major-grid ${(isStepChange || isCategoryChange) ? 'stagger-in' : ''}">
+        <h2 id="major-label">${isRu() ? 'Специальности' : 'Majors'}</h2>
+        <p class="study-hint">${isRu() ? 'Можно выбрать несколько, в том числе из разных направлений.' : 'Pick one or more, even across fields.'}</p>
+        <div class="major-grid" id="major-options" role="group" aria-labelledby="major-label">
           ${(MAJOR_CATEGORIES.find(c => c.key === state.obMajorCategory) || MAJOR_CATEGORIES[0]).majors.map(m => `
             <button type="button" class="major-card ${p.majors.includes(m.value) ? 'active' : ''}" aria-pressed="${p.majors.includes(m.value)}" onclick="setMajor('${m.value}')">
-              ${p.majors.includes(m.value) ? `<span class="major-card-check" aria-hidden="true">${ICONS.check}</span>` : ''}
+              <span class="study-check" aria-hidden="true">${p.majors.includes(m.value) ? ICONS.check : ''}</span>
               <span class="major-name">${majorLabel(m.value)}</span>
             </button>`).join('')}
         </div>
+        <p class="study-summary" role="status"><b>${isRu() ? 'Выбрано' : 'Selected'} (${p.majors.length})</b> <span id="study-list"></span></p>
       </div>`;
     navHtml = `
       <span></span>
@@ -4255,6 +4254,9 @@ function renderOnboarding() {
       </div>
     </main>`;
 
+  const studyList = document.getElementById('study-list');
+  if (studyList) studyList.textContent = p.majors.map(majorLabel).join(', ');
+
   // innerHTML не выполняет встроенные <script>, поэтому карта монтируется
   // отдельно, императивно, уже после того как разметка реально в DOM.
   if (s === 3) mountWorldMap();
@@ -4399,8 +4401,8 @@ function renderObFiller(s) {
   const items = {
     2: { label: ru ? 'На заметку' : 'Good to know',
          text: ru ? 'Подборка не попала? Любой ответ анкеты можно поменять — список пересоберётся сам.' : 'List feels off? Any answer can be changed — the list rebuilds itself.' },
-    3: { label: ru ? 'Не сужай сразу' : 'Keep it open',
-         text: ru ? 'Иногда лучший вариант — страна, о которой ты не думал.' : 'Sometimes the best option is a country you never considered.' },
+    3: { label: ru ? 'Оставь несколько стран' : 'Keep it open',
+         text: ru ? 'Так ты увидишь больше подходящих вузов и сможешь сравнить их позже.' : 'Sometimes the best option is a country you never considered.' },
     4: { label: ru ? 'Что дальше' : 'What is next',
          text: ru ? 'Дальше — свайпы: каждый лайк уточняет Match Score, вводить ничего не нужно.' : 'Next — swipes: every like refines Match Score, nothing to type.' }
   };
@@ -4781,7 +4783,8 @@ function setMajor(value) {
   if (idx > -1) {
     // не даём снять последний выбранный вариант — всегда должна остаться
     // хотя бы одна специальность (иначе профиль/DNA-категория повиснут в воздухе)
-    if (arr.length > 1) arr.splice(idx, 1);
+    if (arr.length === 1) return toast(isRu() ? 'Сначала выбери другую специальность' : 'Choose another major first');
+    arr.splice(idx, 1);
   } else {
     arr.push(value);
   }
@@ -4791,6 +4794,7 @@ function setMajor(value) {
   // в users.majors на бэке.
   state.profile.major = arr[0];
   restoreScrollAround(renderOnboarding);
+  document.querySelector(`[onclick="setMajor('${value}')"]`)?.focus({preventScroll:true});
 }
 function setDegreeLevel(value) {
   state.profile.degreeLevel = value;
@@ -4800,6 +4804,7 @@ function setDegreeLevel(value) {
 function setMajorCategory(key) {
   state.obMajorCategory = key;
   restoreScrollAround(renderOnboarding);
+  document.querySelector(`[onclick="setMajorCategory('${key}')"]`)?.focus({preventScroll:true});
   pickPop(`[onclick="setMajorCategory('${key}')"]`);
 }
 function toggleTestTaken(key, checked) {
@@ -6468,19 +6473,23 @@ function renderPremium() {
     </li>`).join('');
 
   const ru = state.lang === 'ru';
+  const paid = !!state.payments?.stripe;
+  const demo = !paid && !!state.payments?.demo;
   const P = {
     forever: ru ? ' / навсегда' : ' / forever',
     month: ru ? ' / месяц' : ' / month',
     now: ru ? 'сейчас' : 'now',
     current: ru ? 'Текущий план' : 'Current plan',
     basic: ru ? 'Базовый' : 'Basic',
-    included: ru ? 'Что входит' : "What's included",
-    payTitle: ru ? 'Оплата' : 'Payment',
-    payText: ru ? 'Платим через защищённую страницу банка. Данные карты не попадают в сервис.' : 'Payment goes through a secure bank page. Card details never reach the service.',
-    terms: ru ? 'Условия' : 'Terms',
-    rows: ru ? ['Разбор шансов', 'Сравнение вузов', 'Экспорт плана'] : ['Chance breakdown', 'School comparison', 'Plan export'],
+    included: ru ? 'Как проверить шансы' : 'How to check your chances',
+    payTitle: demo ? (ru ? 'Пробный доступ' : 'Trial access') : (ru ? 'Оплата' : 'Payment'),
+    payText: t(paid ? 'pm_buy_note' : demo ? 'pm_demo_note' : 'pm_pay_off'),
+    terms: ru ? 'Условия подписки' : 'Subscription terms',
+    rows: ru
+      ? ['Открой карточку вуза.', 'Перейди в «Учёба и поступление».', 'Измени GPA или балл теста и сравни результат.']
+      : ['Open a university profile.', 'Go to the “Academics & admission” tab.', 'Change your GPA or test score and compare the results.'],
     note: ru ? 'Отменить можно в любой момент, доступ останется до конца оплаченного периода.' : 'Cancel anytime — access lasts until the end of the paid period.',
-    price: '490 ₽',
+    price: '190 ₽',
     free: '0 ₽'
   };
   const tick = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 13 4 4L19 7"/></svg>`;
@@ -6488,8 +6497,7 @@ function renderPremium() {
     ? `<div class="pm-on"><span>${ICONS.check}</span>${t('pm_cta_active')}</div>
        <div class="pm-actions"><button class="btn btn-primary" onclick="go('matches')">${t('pm_go_sim')}</button><button class="btn btn-ghost" onclick="doExportCalendar()">${t('pm_go_cal')}</button><button class="btn btn-ghost" onclick="shareShortlist()">${t('pm_go_share')}</button></div>
        <button class="premium-demo-link" onclick="devRevokePremium()">${t('premium_demo_revoke')}</button>`
-    : `<button class="pv-btn p" onclick="premiumBuy()">${premiumCtaLabel()}</button>
-       <p class="pv-note">${t('pm_demo_note')}</p>`;
+    : `<button class="pv-btn p" onclick="premiumBuy()">${paid || demo ? premiumCtaLabel() : (ru ? 'Оплата недоступна' : 'Payment unavailable')}</button>`;
 
   document.getElementById('content').innerHTML = `
   <div class="pm pm-merged ${enter ? 'pm-enter' : ''}">
@@ -6506,13 +6514,13 @@ function renderPremium() {
         <div class="pv-main">
           <div class="pv-plans">
             <div class="pv-plan">
-              <h3>${t('pm_free_title')}</h3>
+              <h2>${t('pm_free_title')}</h2>
               <div class="pv-price">${P.free}<span>${P.forever}</span></div>
               <ul class="pv-list">${[1, 2, 3, 4].map(n => `<li>${tick}<span>${t('pm_free_' + n)}</span></li>`).join('')}</ul>
-              <button class="pv-btn n" ${on ? '' : 'disabled'}>${on ? P.basic : P.current}</button>
+              <button class="pv-btn n" disabled>${on ? P.basic : P.current}</button>
             </div>
             <div class="pv-plan on">
-              <h3>${t('pm_pro_title')}</h3>
+              <h2>${t('pm_pro_title')}</h2>
               <div class="pv-price">${P.price}<span>${P.month}</span></div>
               <ul class="pv-list">
                 <li>${tick}<span>${t('pm_f_sim')}</span></li>
@@ -6538,16 +6546,13 @@ function renderPremium() {
 
         <aside class="pv-rail">
           <div class="pv-card">
-            <h4>${P.included}</h4>
-            ${P.rows.map(r => `<div class="pv-row"><i></i>${r}</div>`).join('')}
-            <div class="pv-note">${P.note}</div>
+            <h2>${P.included}</h2>
+            <ol class="pv-steps">${P.rows.map(r => `<li>${r}</li>`).join('')}</ol>
           </div>
           <div class="pv-card">
-            <h5>${P.payTitle}</h5>
+            <h2>${P.payTitle}</h2>
             <p>${P.payText}</p>
-            <a href="#" onclick="event.preventDefault()">${P.terms}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-            </a>
+            ${paid ? `<details class="pv-note"><summary>${P.terms}</summary><p>${P.note}</p></details>` : ''}
           </div>
         </aside>
       </div>
