@@ -216,7 +216,7 @@ social (юнит) 7 ok.
 
 Связка «аккаунт провайдера → профиль Admitly» хранится в БД (таблица
 `social_accounts`), токены провайдеров проверяет **бэкенд** (`social_auth.py`):
-Google — userinfo.googleapis.com, Яндекс — login.yandex.ru/info,
+Google — проверка подписи ID token и Client ID через google-auth, Яндекс — login.yandex.ru/info,
 Telegram — HMAC-подпись Login Widget токеном бота (плюс freshness: `auth_date`
 старше 1 часа отвергается). Фронт только получает токен и присылает его на
 `POST /auth/social` — как и email-вход, соцвход выдаёт серверную сессию и
@@ -231,7 +231,7 @@ Telegram — HMAC-подпись Login Widget токеном бота (плюс 
 
 | Провайдер | Что получить | Куда вставить |
 |---|---|---|
-| Google | OAuth client ID (Web) | `OAUTH.google` в `frontend/app.js` |
+| Google | OAuth client ID (Web) | `OAUTH.google` в `frontend/app.js` и `GOOGLE_CLIENT_ID` в `social_auth.py`. В Authorized JavaScript origins нужен `https://admitly-v2.onrender.com` |
 | Яндекс | ClientID приложения | `OAUTH.yandex` в `frontend/app.js` |
 | Telegram | токен бота от @BotFather + `/setdomain` | `OAUTH.telegram` = числовая часть до `:`; полный токен — в env `TELEGRAM_BOT_TOKEN` |
 

@@ -7,9 +7,7 @@
 его у провайдера, и связка хранится в таблице social_accounts БД.
 
 Проверки:
-  Google   — access_token дергает официальный userinfo.googleapis.com
-             (Google сам валидирует токен; email берём только если
-             email_verified=true — иначе автопривязки по email не будет).
+  Google   — проверяем подпись ID-токена, срок, издателя и аудиторию.
   Яндекс   — access_token дергает login.yandex.ru/info (официальный способ
              из документации Яндекс ID).
   Telegram — Login Widget присылает data с полем hash: HMAC-SHA256 от
@@ -48,41 +46,30 @@ def _http_get_json(url: str, headers: dict = None) -> dict:
 
 
 # ---------------------------------------------------------------- Google
-def verify_google(access_token: str) -> dict:
-    """access_token (Google Identity Services, scope openid email profile)
-    -> {provider_user_id, email}.
+GOOGLE_CLIENT_ID = "235332129312-n9fm870m7gmaiu5js0akk92mvfanq3uf.apps.googleusercontent.com"
 
-    Проверка НА СЕРВЕРЕ: дергаем официальный эндпоинт userinfo.googleapis.com
-    с этим токеном — Google сам валидирует его и возвращает стабильный id
-    (sub) и email. Фронт доступ к токену после этого не сохраняет: связка
-    хранится в social_accounts, а не в localStorage."""
-    if not access_token:
-        raise SocialVerifyError("Пустой токен Google")
+
+def verify_google(id_token: str) -> dict:
+    """Принимаем только подписанный Google ID token для веб-клиента Admitly."""
+    from google.auth.transport.requests import Request
+    from google.oauth2.id_token import verify_oauth2_token
+
+    if not id_token or len(id_token) > 8192 or id_token.count(".") != 2:
+        raise SocialVerifyError("Некорректный ответ Google")
     try:
-        info = _http_get_json(
-            "https://userinfo.googleapis.com/v2/userinfo",
-            headers={"Authorization": "Bearer " + access_token},
-        )
-    except Exception:
-        raise SocialVerifyError("Не удалось проверить токен Google — попробуй ещё раз")
-    sub = info.get("sub") or info.get("id")
-    if not sub:
-        raise SocialVerifyError("Токен Google недействителен")
-    # Автопривязка email к существующему аккаунту — только для ПОДТВЕРЖДЁННОГО
-    # Google адреса. Неподтверждённый email провайдер может отдавать по
-    # разным причинам; считать его доказательством владения аккаунтом
-    # нельзя. email_verified приходит как bool или строка "true"/"false".
-    email = info.get("email") or None
-    verified = info.get("email_verified")
-    if email and not (verified is True or (isinstance(verified, str) and verified.lower() == "true")):
+        info = verify_oauth2_token(id_token, Request(), audience=GOOGLE_CLIENT_ID)
+    except Exception as exc:
+        raise SocialVerifyError("Не удалось подтвердить вход через Google. Попробуй ещё раз.") from exc
+    if not info.get("sub") or info.get("aud") != GOOGLE_CLIENT_ID:
+        raise SocialVerifyError("Неверный идентификатор Google")
+    email = info.get("email") if info.get("email_verified") is True else None
+    # Для сторонних почтовых адресов Google не подтверждает текущее владение.
+    # Вход остаётся доступен по sub без автопривязки чужого профиля по email.
+    if email and not (email.lower().endswith("@gmail.com") or info.get("hd")):
         email = None
-    return {
-        "provider_user_id": str(sub),
-        "email": email,
-    }
+    return {"provider_user_id": str(info["sub"]), "email": email}
 
 
-# ---------------------------------------------------------------- Яндекс
 def verify_yandex(access_token: str) -> dict:
     """access_token (Яндекс ID) -> {provider_user_id, email}.
 

@@ -9,3 +9,4 @@ psycopg[binary]>=3.1  # драйвер для DATABASE_URL=postgresql:// (SQLAlc
 pydantic>=2.12,<3
 stripe>=10,<12  # оплата Premium: без ключей STRIPE_SECRET_KEY приложение работает, модуль импортируется лениво
 httpx2>=0.28  # starlette.testclient для тестов (test_fixes, test_social)
+google-auth[requests]>=2.29,<3
