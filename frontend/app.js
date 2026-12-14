@@ -3224,7 +3224,7 @@ function renderLanding() {
     <header class="hd" id="lp-header">
       <div class="hd-inner">
         <a href="#" class="hd-logo" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="Admitly">
-          <span class="hd-mark">${ICONS.logo}</span><span class="hd-word">Admitly</span>
+          <span class="hd-mark">${ICONS.logo}</span><span class="hd-word">Admitly</span><span class="hd-beta">Beta</span>
         </a>
         <nav class="hd-links" aria-label="${state.lang === 'en' ? 'Main' : 'Основное меню'}">
           ${lpHeaderLinks().map(l => `<a href="#${l.id}" data-sec="${l.id}" onclick="lpScrollTo('${l.id}');return false;">${l.label}</a>`).join('')}
@@ -3258,6 +3258,12 @@ function renderLanding() {
 
     <section class="lp-hero">
       <div class="lp-container lp-hero-grid">
+        <div class="lp-hero-beta lp-enter lp-enter-1">
+          <span class="lp-hero-beta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5M10.2 3v6.2L5.4 18a2 2 0 0 0 1.7 3h9.8a2 2 0 0 0 1.7-3l-4.8-8.8V3"/><path d="M7.4 15.2h9.2"/></svg></span>
+          <b>Admitly Beta</b>
+          <span class="lp-hero-beta-pill">${state.lang === 'en' ? 'Open beta' : 'Открытая бета'}</span>
+          <span class="lp-hero-beta-txt">${state.lang === 'en' ? 'The platform is in development — all core features are free right now.' : 'Платформа в разработке — основные функции сейчас бесплатны.'}</span>
+        </div>
         <h1 class="lp-hero-title lp-enter lp-enter-1">${heroTitleMarkup()}</h1>
         <p class="lp-hero-quote lp-enter lp-enter-2">${t('hero_quote')}</p>
         <p class="lp-hero-sub lp-enter lp-enter-2">${t('hero_sub').split(/(?<=\.)\s+/).map(x => `<span>${x}</span>`).join(' ')}</p>
@@ -3380,6 +3386,26 @@ function renderLanding() {
       </div>
     </section>
 
+    <section class="lp-section lp-roadmap" id="lp-roadmap">
+      <div class="lp-container">
+        <div class="lp-roadmap-box">
+        <div class="lp-section-head center">
+          <h2 class="lp-section-title lp-soft">${state.lang === 'en' ? 'What we are building now' : 'Что мы сейчас разрабатываем'}</h2>
+          <p class="lp-section-body lp-soft" style="transition-delay:.2s">${state.lang === 'en' ? 'Real plans for the near future — no promises years ahead.' : 'Реальные планы на ближайшее время — без обещаний на годы вперёд.'}</p>
+        </div>
+        <div class="lp-roadmap-grid">
+          ${landingRoadmapCards().map((c, i) => `
+          <article class="lp-roadmap-card reveal" style="transition-delay:${(i * 0.08).toFixed(2)}s">
+            <span class="lp-roadmap-ico" aria-hidden="true">${c.ico}</span>
+            <h3>${c.title}</h3>
+            <p>${c.body}</p>
+          </article>`).join('')}
+        </div>
+        <p class="lp-roadmap-note"><span></span>${state.lang === 'en' ? 'Updates ship gradually — progress is visible right in the beta.' : 'Обновления выходят постепенно — прогресс виден прямо в бете.'}</p>
+        </div>
+      </div>
+    </section>
+
     <section class="lp-cta-section">
       <div class="lp-container">
         <div class="lp-cta-box reveal">
@@ -3465,6 +3491,30 @@ function initLpCountUp() {
 
 /* Секция «Как это работает» — слайды 01–04 (pinned-стек),
    см. renderLanding и landingFeatureCards. */
+
+/* Секция «Что мы сейчас разрабатываем» — короткий честный роадмап
+   на лендинге: три направления, которые реально в работе (совпадение,
+   база вузов, дедлайны). Без дат «когда-нибудь» и без обещаний. */
+function landingRoadmapCards() {
+  const ru = state.lang === 'ru';
+  return [
+    {
+      ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5 9 12l3.5 3.5L20 7.5"/><path d="M15 7.5h5v5"/></svg>',
+      title: ru ? 'Улучшаем Match Score' : 'Improving Match Score',
+      body: ru ? 'Уточняем алгоритм совпадения по интересам, целям и уровню подготовки.' : 'Refining how we match your interests, goals and academic level.'
+    },
+    {
+      ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5Z"/><path d="M6 10.5V15c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M21 8v5"/></svg>',
+      title: ru ? 'Расширяем базу вузов' : 'Expanding the university database',
+      body: ru ? 'Добавляем университеты и программы, проверяем требования приёма.' : 'Adding universities and programs, verifying admission requirements.'
+    },
+    {
+      ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9.5 15 1.8 1.8 3.4-3.4"/></svg>',
+      title: ru ? 'Календарь дедлайнов' : 'Deadlines calendar',
+      body: ru ? 'Собираем сроки подачи и документы по выбранным вузам в одном месте.' : 'Collecting deadlines and documents for your shortlist in one place.'
+    }
+  ];
+}
 
 /* Четыре карточки фич из #lp-how, переиспользующие реальные компоненты
    продукта (tracker-card/roadmap/dna-card/match-list-row) со статичными
@@ -5021,7 +5071,7 @@ function renderSidebar() {
     ? t('account_line', state.email)
     : t('guest_line', state.guestId ? state.guestId.slice(0, 10) : '');
   document.getElementById('sidebar').innerHTML = `
-    <div class="logo" onclick="backToLanding()" style="cursor:pointer;" title="${state.lang === 'ru' ? 'Вернуться на главную' : 'Back to home'}"><div class="logo-mark">${ICONS.logo}</div><div class="logo-text">Admitly</div></div>
+    <div class="logo" onclick="backToLanding()" style="cursor:pointer;" title="${state.lang === 'ru' ? 'Вернуться на главную' : 'Back to home'}"><div class="logo-mark">${ICONS.logo}</div><div class="logo-text">Admitly</div><span class="sb-beta-tag">Beta</span></div>
     ${items.map(it => `<button class="nav-item ${state.screen === it.id ? 'active' : ''}" onclick="go('${it.id}')">${it.icon}<span><b class="nl-f">${it.label}</b><b class="nl-s">${it.short}</b></span></button>`).join('')}
     ${pmItem}
     <button class="nav-item mobile-only-tab ${state.screen === 'account' ? 'active' : ''}" onclick="go('account')">${ICONS.user}<span>${t('nav_account')}</span></button>
@@ -6523,8 +6573,8 @@ function renderPremium() {
     current: ru ? 'Текущий план' : 'Current plan',
     basic: ru ? 'Базовый' : 'Basic',
     included: ru ? 'Как проверить шансы' : 'How to check your chances',
-    payTitle: demo ? (ru ? 'Пробный доступ' : 'Trial access') : (ru ? 'Оплата' : 'Payment'),
-    payText: t(paid ? 'pm_buy_note' : demo ? 'pm_demo_note' : 'pm_pay_off'),
+    payTitle: ru ? 'Подписка после беты' : 'Subscription after beta',
+    payText: ru ? 'Premium станет доступен после завершения беты. Оформить его сейчас нельзя — все основные функции бесплатны.' : 'Premium will be available after the beta ends. You cannot subscribe yet — all core features are free.',
     terms: ru ? 'Условия подписки' : 'Subscription terms',
     rows: ru
       ? ['Открой карточку вуза.', 'Перейди в «Учёба и поступление».', 'Измени GPA или балл теста и сравни результат.']
@@ -6538,7 +6588,10 @@ function renderPremium() {
     ? `<div class="pm-on"><span>${ICONS.check}</span>${t('pm_cta_active')}</div>
        <div class="pm-actions"><button class="btn btn-primary" onclick="go('matches')">${t('pm_go_sim')}</button><button class="btn btn-ghost" onclick="doExportCalendar()">${t('pm_go_cal')}</button><button class="btn btn-ghost" onclick="shareShortlist()">${t('pm_go_share')}</button></div>
        <button class="premium-demo-link" onclick="devRevokePremium()">${t('premium_demo_revoke')}</button>`
-    : `<button class="pv-btn p" onclick="premiumBuy()">${paid || demo ? premiumCtaLabel() : (ru ? 'Оплата недоступна' : 'Payment unavailable')}</button>`;
+    : `<div class="pv-soon">
+         <b>${ru ? 'Скоро — после выхода из беты' : 'Coming after the beta'}</b>
+         <span>${ru ? 'Оформить подписку пока нельзя. Сейчас все основные функции бесплатны.' : 'You cannot subscribe yet. All core features are free for now.'}</span>
+       </div>`;
 
   document.getElementById('content').innerHTML = `
   <div class="pm pm-merged ${enter ? 'pm-enter' : ''}">
@@ -6561,8 +6614,9 @@ function renderPremium() {
               <button class="pv-btn n" disabled>${on ? P.basic : P.current}</button>
             </div>
             <div class="pv-plan on">
-              <h2>${t('pm_pro_title')}</h2>
+              <h2>${t('pm_pro_title')}<em class="pv-soon-tag">${ru ? 'Скоро' : 'Soon'}</em></h2>
               <div class="pv-price">${P.price}<span>${P.month}</span></div>
+              <div class="pv-price-note">${ru ? 'Подписка после завершения беты' : 'Subscription after the beta'}</div>
               <ul class="pv-list">
                 <li>${tick}<span>${t('pm_f_sim')}</span></li>
                 <li>${tick}<span>${t('pm_f_cal')}</span></li>
@@ -6580,7 +6634,7 @@ function renderPremium() {
             ${shown.length ? `
             <div class="pm-insight-wrap">
               <ul class="pm-rows ${on ? '' : 'blurred'}" ${on ? '' : 'aria-hidden="true"'}>${insightRows}</ul>
-              ${on ? '' : `<div class="pm-lock"><span class="sim-teaser-lock">${ICONS.lock}</span><button class="lp-btn lp-btn-primary" onclick="premiumBuy()">${t('pm_unlock_insight')}</button></div>`}
+              ${on ? '' : `<div class="pm-lock"><span class="sim-teaser-lock">${ICONS.lock}</span><span class="pm-lock-soon">${ru ? 'Расчёт откроется вместе с Premium после беты' : 'This calculation unlocks with Premium after the beta'}</span></div>`}
             </div>` : ''}
           </section>
         </div>
