@@ -2566,6 +2566,7 @@ function lpScrollTo(id) {
 let authState = { mode: 'login', submitting: false, error: null, prefillEmail: null };
 
 function showLoginScreen(mode, prefillEmail) {
+  document.getElementById('toast').classList.remove('show');
   authState = { mode: mode || 'login', submitting: false, error: null, prefillEmail: prefillEmail || null };
   document.getElementById('login').classList.remove('hidden');
   renderLoginScreen();
@@ -2602,7 +2603,7 @@ function toggleAuthPasswordVisibility() {
    - telegram: числовой bot_id бота (первая часть токена до «:»), в @BotFather
                выполнить /setdomain и указать домен сайта.
    ============================================================ */
-const OAUTH = { google: '235332129312-n9fm870m7gmaiu5js0akk92mvfanq3uf.apps.googleusercontent.com', yandex: '', telegram: '' };
+const OAUTH = { google: '235332129312-n9fm870m7gmaiu5js0akk92mvfanq3uf.apps.googleusercontent.com', yandex: 'ffb73dd5150246d5a9202bc9fb6b8feb', telegram: '' };
 
 function loadScriptOnce(src) {
   return new Promise((resolve, reject) => {
@@ -2614,11 +2615,24 @@ function loadScriptOnce(src) {
 }
 function socialProviderName(p) { return { google: 'Google', yandex: 'Яндекс ID', telegram: 'Telegram' }[p] || p; }
 
+function socialError(message) {
+  const panel = document.querySelector('#login:not(.hidden) .auth-social-row, #mainapp:not(.hidden) .auth-social-row');
+  if (!panel) return toast(message);
+  let note = panel.parentElement.querySelector('.social-message');
+  if (!note) {
+    note = document.createElement('p');
+    note.className = 'social-message';
+    note.setAttribute('role','status');
+    panel.after(note);
+  }
+  note.textContent = message;
+}
+
 let googleReady;
 async function mountGoogle(host) {
   if (!host) return;
   if (location.protocol === 'file:') {
-    host.querySelector('button').onclick = () => toast(isRu() ? 'Вход доступен на сайте Admitly' : 'Sign in on the Admitly website');
+    host.querySelector('button').onclick = () => socialError(isRu() ? 'Вход доступен на сайте Admitly' : 'Sign in on the Admitly website');
     return;
   }
   try {
@@ -2629,19 +2643,20 @@ async function mountGoogle(host) {
           auto_select: false,
           callback: ({credential}) => credential
             ? completeSocialLogin({provider: 'google', token: credential})
-            : toast(t('auth_social_fail'))
+            : socialError(t('auth_social_fail'))
         });
       });
     }
     await googleReady;
     if (!host.isConnected) return;
+    host.closest('.auth-card')?.querySelector('.social-message')?.remove();
     google.accounts.id.renderButton(host, {
       type: 'icon', shape: 'circle', size: 'large', locale: state.lang
     });
   } catch {
     googleReady = null;
     document.querySelector('script[src="https://accounts.google.com/gsi/client"]')?.remove();
-    if (host.isConnected) toast(isRu() ? 'Google не загрузился. Нажми на значок ещё раз.' : 'Google did not load. Tap the icon to retry.');
+    if (host.isConnected) socialError(isRu() ? 'Google не загрузился. Нажми на значок ещё раз.' : 'Google did not load. Tap the icon to retry.');
   }
 }
 
@@ -2654,38 +2669,45 @@ async function socialAuthClick(provider) {
   if (key === 'telegram' && !OAUTH.telegram) {
     try {
       const cfg = await apiRequest('/auth/telegram/config');
-      if (cfg && cfg.botId) OAUTH.telegram = String(cfg.botId);
+      if (cfg?.enabled && cfg.botId) OAUTH.telegram = String(cfg.botId);
     } catch (e) { /* бэкенд недоступен — ниже честно скажем, что вход не подключён */ }
   }
-  if (!OAUTH[key]) { toast(t('auth_social_soon').replace('{provider}', socialProviderName(key))); return; }
+  if (!OAUTH[key]) { socialError(isRu() ? 'Вход временно недоступен. Попробуй ещё раз.' : 'Sign-in unavailable. Try again.'); return; }
   try {
     if (key === 'yandex') {
       // Открываем окно Яндекса; после входа он вернёт нас на сайт с токеном в адресе
       // (#access_token=...), это ловит handleYandexRedirect() при загрузке страницы.
       const redirect = location.origin + location.pathname;
-      lsSet('unimatch_yandex_pending', '1');
-      location.href = `https://oauth.yandex.ru/authorize?response_type=token&client_id=${encodeURIComponent(OAUTH.yandex)}&redirect_uri=${encodeURIComponent(redirect)}&state=yandex`;
+      const nonce = crypto.randomUUID();
+      sessionStorage.setItem('admitly_ya_login', JSON.stringify({nonce, time: Date.now()}));
+      location.href = `https://oauth.yandex.ru/authorize?response_type=token&client_id=${encodeURIComponent(OAUTH.yandex)}&redirect_uri=${encodeURIComponent(redirect)}&state=${nonce}`;
     } else if (key === 'telegram') {
       // Login Widget присылает подписанный payload (hash) — проверяем его
       // HMAC-подпись на бэкенде токеном бота (TELEGRAM_BOT_TOKEN в env).
       await loadScriptOnce('https://telegram.org/js/telegram-widget.js?22');
-      window.Telegram.Login.auth({ bot_id: OAUTH.telegram, request_access: 'write', lang: state.lang }, async data => {
-        if (!data || !data.id) { toast(t('auth_social_fail')); return; }
+      window.Telegram.Login.auth({ bot_id: OAUTH.telegram, lang: state.lang }, async data => {
+        if (!data || !data.id) { socialError(t('auth_social_fail')); return; }
         await completeSocialLogin({ provider: 'telegram', telegramData: data });
       });
     }
-  } catch (e) { toast(t('auth_social_fail')); }
+  } catch (e) { socialError(t('auth_social_fail')); }
 }
 
 async function handleYandexRedirect() {
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('state') !== 'yandex' || !h.get('access_token')) return false;
-  history.replaceState(null, '', location.pathname);
-  lsRemove('unimatch_yandex_pending');
-  // Токен Яндекса уходит на /auth/social — бэкенд сам дергает
-  // login.yandex.ru/info и валидирует его (раньше это делал браузер).
-  await completeSocialLogin({ provider: 'yandex', token: h.get('access_token') });
-  return true;
+  if (!h.has('access_token') && !h.has('error')) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  let pending;
+  try {
+    pending = JSON.parse(sessionStorage.getItem('admitly_ya_login'));
+    sessionStorage.removeItem('admitly_ya_login');
+  } catch { pending = null; }
+  if (!pending?.nonce || pending.nonce !== h.get('state') ||
+      Date.now() - pending.time > 600000 || !h.get('access_token')) {
+    toast(isRu() ? 'Вход не завершён. Попробуй ещё раз.' : 'Sign-in cancelled. Try again.');
+    return false;
+  }
+  return completeSocialLogin({ provider: 'yandex', token: h.get('access_token') });
 }
 
 /* Соцвход через бэкенд: POST /auth/social {provider, token | telegramData,
@@ -2710,8 +2732,10 @@ async function completeSocialLogin({ provider, token, telegramData }) {
     state.guestId = user.guestId || state.guestId;
     toast(t('auth_social_ok').replace('{provider}', socialProviderName(provider)));
     await loadSessionForUser(user.id);
+    return true;
   } catch (e) {
-    toast(e && e.message ? e.message : t('auth_social_fail'));
+    socialError(e && e.message ? e.message : t('auth_social_fail'));
+    return false;
   }
 }
 
@@ -4974,6 +4998,7 @@ function renderApp() {
 }
 
 function go(screen) {
+  if (state.screen !== screen) document.getElementById('toast').classList.remove('show');
   if (screen === 'tracker') trackerEnter = true;
   if (screen === 'premium') premiumEnter = true;
   state.screen = screen; renderApp(); window.scrollTo(0, 0);
@@ -5232,7 +5257,7 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(6500, 2200 + String(msg).length * 34));
 }
 
 /* ---------- Privacy / Terms — простая модалка вместо мёртвых ссылок в футере.
@@ -7408,7 +7433,6 @@ async function checkPaymentReturn(userId) {
   }
   // Конфиг оплаты {stripe, demo} — фронт рисует честные кнопки Premium.
   loadPaymentsConfig();
-  if (location.hash.includes('access_token') && await handleYandexRedirect()) return;
   loadAuthSession(); // Bearer-токен нужен loadSessionForUser ниже (GET /users/{id})
   const saved = loadGuestSession();
   // синхронизируем html lang с языком сессии (переносы слов, a11y)
@@ -7419,6 +7443,8 @@ async function checkPaymentReturn(userId) {
   // (лайки/профиль) — каждый F5 начинал жизнь заново.
   if (saved && saved.guestId) state.guestId = saved.guestId;
 
+  state.lang = saved?.lang || 'ru';
+  if (await handleYandexRedirect()) return;
   if (saved && saved.userId) {
     state.lang = saved.lang || 'ru';
     await loadSessionForUser(saved.userId);
