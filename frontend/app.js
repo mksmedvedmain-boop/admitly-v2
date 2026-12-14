@@ -63,7 +63,7 @@ const ICONS = {
      ровно как в favicon. */
   logo: '<span class="brand-mark-img" aria-hidden="true"></span>',
   discover: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="7" width="13" height="14" rx="2.5"/><path d="M8 4h10.5A2.5 2.5 0 0 1 21 6.5V17"/></svg>',
-  matches: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>',
+  matches: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C10 19 2.5 14 2.5 8.6C2.5 3.2 9 1.4 12 6C15 1.4 21.5 3.2 21.5 8.6C21.5 14 14 19 12 20.5Z"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
   dna: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 7 19 17 12 22 5 17 5 7"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -450,7 +450,7 @@ const STRINGS = {
     your_matches_title: "Понравившиеся",
     matches_sub: n => `${n} ${ruPlural(n, 'университет в твоём списке', 'университета в твоём списке', 'университетов в твоём списке')}`,
     filter_all: "Все",
-    empty_matches: "Пока пусто. Лайкни вузы в «Подборе», и они появятся здесь.",
+    empty_matches: "Нажми на сердце в подборе или смахни карточку вправо. Вуз появится здесь.",
     to_discover: "К подбору",
     
     
@@ -751,7 +751,7 @@ const STRINGS = {
     your_matches_title: "Your Matches",
     matches_sub: n => `${n} universities in your list`,
     filter_all: "All",
-    empty_matches: "Nothing here yet. Go back to Discover and like some universities.",
+    empty_matches: "Tap the heart in Discover or swipe right to save a university here.",
     to_discover: "Go to Discover",
     
     
@@ -2591,13 +2591,9 @@ function toggleAuthPasswordVisibility() {
   input.focus();
 }
 
-// Реального OAuth пока нет (нужен бэкенд-флоу с каждым провайдером отдельно) —
-// кнопки уже в интерфейсе и кликабельны, чтобы макет выглядел завершённым,
-// но по клику честно говорим, что это скоро появится, а не притворяемся,
-// что вход произошёл.
 /* ============================================================
    ВХОД ЧЕРЕЗ GOOGLE / ЯНДЕКС / TELEGRAM
-   Ключи вписываются только сюда. Пока поле пустое — кнопка честно
+   Google Client ID должен совпадать с GOOGLE_CLIENT_ID в social_auth.py. Пока поле пустое — кнопка честно
    говорит, что вход ещё не подключён.
    - google:   OAuth Client ID (Google Cloud Console → Credentials → Web client),
                в «Authorized JavaScript origins» добавить домен сайта.
@@ -2606,7 +2602,7 @@ function toggleAuthPasswordVisibility() {
    - telegram: числовой bot_id бота (первая часть токена до «:»), в @BotFather
                выполнить /setdomain и указать домен сайта.
    ============================================================ */
-const OAUTH = { google: '', yandex: '', telegram: '' };
+const OAUTH = { google: '235332129312-n9fm870m7gmaiu5js0akk92mvfanq3uf.apps.googleusercontent.com', yandex: '', telegram: '' };
 
 function loadScriptOnce(src) {
   return new Promise((resolve, reject) => {
@@ -2617,6 +2613,37 @@ function loadScriptOnce(src) {
   });
 }
 function socialProviderName(p) { return { google: 'Google', yandex: 'Яндекс ID', telegram: 'Telegram' }[p] || p; }
+
+let googleReady;
+async function mountGoogle(host) {
+  if (!host) return;
+  if (location.protocol === 'file:') {
+    host.querySelector('button').onclick = () => toast(isRu() ? 'Вход доступен на сайте Admitly' : 'Sign in on the Admitly website');
+    return;
+  }
+  try {
+    if (!googleReady) {
+      googleReady = loadScriptOnce('https://accounts.google.com/gsi/client').then(() => {
+        google.accounts.id.initialize({
+          client_id: OAUTH.google,
+          auto_select: false,
+          callback: ({credential}) => credential
+            ? completeSocialLogin({provider: 'google', token: credential})
+            : toast(t('auth_social_fail'))
+        });
+      });
+    }
+    await googleReady;
+    if (!host.isConnected) return;
+    google.accounts.id.renderButton(host, {
+      type: 'icon', shape: 'circle', size: 'large', locale: state.lang
+    });
+  } catch {
+    googleReady = null;
+    document.querySelector('script[src="https://accounts.google.com/gsi/client"]')?.remove();
+    if (host.isConnected) toast(isRu() ? 'Google не загрузился. Нажми на значок ещё раз.' : 'Google did not load. Tap the icon to retry.');
+  }
+}
 
 async function socialAuthClick(provider) {
   const key = ({ 'Google': 'google', 'Яндекс ID': 'yandex', 'Telegram': 'telegram' })[provider] || provider;
@@ -2632,20 +2659,7 @@ async function socialAuthClick(provider) {
   }
   if (!OAUTH[key]) { toast(t('auth_social_soon').replace('{provider}', socialProviderName(key))); return; }
   try {
-    if (key === 'google') {
-      // Токен получаем через Google Identity Services, а ПРОВЕРЯЕМ его на
-      // нашем бэкенде (/auth/social дергает userinfo.googleapis.com): связка
-      // «Google-аккаунт → профиль Admitly» хранится в БД, не в localStorage.
-      await loadScriptOnce('https://accounts.google.com/gsi/client');
-      const client = google.accounts.oauth2.initTokenClient({
-        client_id: OAUTH.google, scope: 'openid email profile',
-        callback: async resp => {
-          if (!resp || !resp.access_token) { toast(t('auth_social_fail')); return; }
-          await completeSocialLogin({ provider: 'google', token: resp.access_token });
-        }
-      });
-      client.requestAccessToken();
-    } else if (key === 'yandex') {
+    if (key === 'yandex') {
       // Открываем окно Яндекса; после входа он вернёт нас на сайт с токеном в адресе
       // (#access_token=...), это ловит handleYandexRedirect() при загрузке страницы.
       const redirect = location.origin + location.pathname;
@@ -2675,7 +2689,7 @@ async function handleYandexRedirect() {
 }
 
 /* Соцвход через бэкенд: POST /auth/social {provider, token | telegramData,
-   guestId}. Бэкенд проверяет токен у провайдера (Google userinfo /
+   guestId}. Бэкенд проверяет токен у провайдера (Google ID token /
    Яндекс login.yandex.ru/info / Telegram HMAC), находит или создаёт
    пользователя (гостевая сессия «усыновляется» — прогресс сохраняется) и
    выдаёт серверный Bearer-токен — ровно как email-вход. Связка живёт в
@@ -2762,7 +2776,7 @@ function renderLoginScreen() {
           </form>
           <div class="auth-social-divider"><span>${t('auth_or')}</span></div>
           <div class="auth-social-row">
-            <button type="button" class="auth-social-btn auth-social-google" aria-label="Google" title="Google" onclick="socialAuthClick('Google')">${ICONS.google}</button>
+            <div class="google-signin"><button type="button" class="auth-social-btn auth-social-google" aria-label="Google" title="Google" onclick="mountGoogle(this.parentElement)">${ICONS.google}</button></div>
             <button type="button" class="auth-social-btn auth-social-yandex" aria-label="Яндекс ID" title="Яндекс ID" onclick="socialAuthClick('Яндекс ID')">${ICONS.yandex}</button>
             <button type="button" class="auth-social-btn auth-social-telegram" aria-label="Telegram" title="Telegram" onclick="socialAuthClick('Telegram')">${ICONS.telegram}</button>
           </div>
@@ -2776,6 +2790,7 @@ function renderLoginScreen() {
       </div>
     </div>`;
 
+  mountGoogle(box.querySelector(".google-signin"));
   // Prefill email подставляем через DOM, а не интерполяцией в innerHTML:
   // в шаблон попадал бы пользовательский ввод из баннера (guest-email-input),
   // а регулярка email допускает кавычки — value="..." можно было бы «сломать».
@@ -5078,7 +5093,7 @@ function renderAccount() {
           </form>
           <div class="auth-social-divider"><span>${t('auth_or')}</span></div>
           <div class="auth-social-row">
-            <button type="button" class="auth-social-btn auth-social-google" aria-label="Google" title="Google" onclick="socialAuthClick('Google')">${ICONS.google}</button>
+            <div class="google-signin"><button type="button" class="auth-social-btn auth-social-google" aria-label="Google" title="Google" onclick="mountGoogle(this.parentElement)">${ICONS.google}</button></div>
             <button type="button" class="auth-social-btn auth-social-yandex" aria-label="Яндекс ID" title="Яндекс ID" onclick="socialAuthClick('Яндекс ID')">${ICONS.yandex}</button>
             <button type="button" class="auth-social-btn auth-social-telegram" aria-label="Telegram" title="Telegram" onclick="socialAuthClick('Telegram')">${ICONS.telegram}</button>
           </div>
@@ -5103,6 +5118,7 @@ function renderAccount() {
         <button class="restart-btn" style="width:100%;" onclick="editOnboardingProfile()">${t('edit_profile_link')}</button>
       </div>
     </div>`;
+  mountGoogle(document.querySelector('#content .google-signin'));
 }
 
 /* ---------- Связь с поддержкой ---------- */
@@ -6667,11 +6683,14 @@ function renderMatches() {
   else list.sort((a, b) => b._match - a._match);
   if (state.matchFilter !== 'all') list = list.filter(u => u._reality === state.matchFilter);
 
-  const emptyAll = `<div class="empty-state">
-      <svg class="empty-illustration" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+  const emptyAll = `<section class="saved-empty" aria-labelledby="saved-empty-title">
+      <div class="saved-deck" aria-hidden="true">
+        <span class="saved-card">${ICONS.matches}</span>
+      </div>
+      <h2 id="saved-empty-title">${ru ? 'Сохрани первый вуз' : 'Save your first university'}</h2>
       <p>${t('empty_matches')}</p>
-      <button class="btn btn-primary" onclick="go('discover')" style="margin-top:6px;">${t('to_discover')}</button>
-    </div>`;
+      <button class="btn btn-primary" onclick="go('discover')">${t('to_discover')}</button>
+    </section>`;
   const emptyFilter = `<div class="empty-state empty-filter">
       <p>${ru ? 'В этой категории пока нет сохранённых вузов.' : 'No saved universities in this category yet.'}</p>
       <button class="btn btn-ghost" onclick="setMatchFilter('all')" style="margin-top:6px;">${ru ? 'Показать все' : 'Show all'}</button>
@@ -6681,7 +6700,7 @@ function renderMatches() {
     <div class="pg-head">
       <div>
         <h1 class="content-title">${t('your_matches_title')}</h1>
-        <p class="content-sub">${ru ? 'Сохранённые вузы, которые подошли под твой профиль.' : 'Saved universities that fit your profile.'}</p>
+        ${total ? `<p class="content-sub">${ru ? 'Сохранённые вузы, которые подошли под твой профиль.' : 'Saved universities that fit your profile.'}</p>` : ''}
       </div>
       ${total ? `<div class="pg-count"><b>${total}</b><span>${ru ? 'в списке' : 'saved'}</span></div>` : ''}
     </div>

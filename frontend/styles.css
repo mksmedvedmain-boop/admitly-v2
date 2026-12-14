@@ -2895,6 +2895,48 @@ html[data-theme="dark"] .avatar {
   border-color: var(--primary);
 }
  
+.saved-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: clamp(42px, 12svh, 132px) 12px 48px;
+}
+.saved-deck {
+  position: relative;
+  width: 76px;
+  height: 94px;
+  margin-bottom: 36px;
+  isolation: isolate;
+}
+.saved-deck::before, .saved-deck::after, .saved-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--primary) 36%, var(--border));
+  background: var(--surface-2);
+}
+.saved-deck::before, .saved-deck::after {
+  content: "";
+  transform-origin: 50% 95%;
+  z-index: -1;
+}
+.saved-deck::before { transform: translate(-10px, 8px) rotate(-17deg); }
+.saved-deck::after { transform: translate(10px, 8px) rotate(17deg); }
+.saved-card {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 8px 18px -10px rgb(8 24 52 / 36%);
+}
+.saved-card svg { width: 36px; height: 36px; fill: currentColor; stroke: none; }
+.saved-empty h2 { font: 610 clamp(21px, 3vw, 26px)/1.2 var(--font-display); color: var(--ink); letter-spacing: -.025em; margin: 0; }
+.saved-empty p { font-size: 16px; line-height: 1.5; max-width: 35ch; text-wrap: balance; color: var(--ink-soft); margin: 10px 0 22px; }
+.saved-empty .btn { min-height: 46px; }
+@media (max-height: 610px) { .saved-empty { padding-top: 20px; } }
+.google-signin div:has(> svg) { box-sizing: content-box; }
+.google-signin { width: 46px; height: 46px; display: grid; place-items: center; }
+
 .empty-state {
   text-align: center;
   padding: 60px 20px;
@@ -7555,9 +7597,12 @@ html[data-theme="dark"] .lp-cta-box .lp-btn-primary {
   border-radius: 12px;
   color: var(--ink-soft);
 }
-.discover-search-box:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.discover-search-box:focus-within { border-color: var(--ink-faint); }
+@media (forced-colors: active) {
+  .discover-search-box:focus-within { outline: 2px solid Highlight; }
+}
 .discover-search-box > svg { flex: 0 0 auto; }
-.discover-search-box input, .discover-search-box input:focus-visible {
+.discover-search-box #discoverSearch {
   width: 100%;
   min-width: 0;
   height: 46px;
