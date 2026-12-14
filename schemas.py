@@ -108,55 +108,20 @@ class UserOut(CamelModel):
     email: Optional[str] = None
     lang: str
     profile: Profile
-    # Выдаётся только /auth/register и /auth/login: непрозрачный токен серверной
+    # Выдаётся только /auth/social: непрозрачный токен серверной
     # сессии. У остальных ручек всегда None. В БД не хранится в открытом виде
     # вместе с UserOut — хранится в auth_sessions.
     session_token: Optional[str] = None
     is_premium: bool = False  # -> isPremium; считается из entitlements.is_premium()
 
 
-class RegisterEmail(CamelModel):
-    """«Мягкая» регистрация: гость оставляет email, чтобы не потерять список Matches."""
-    email: str
-
-
-class AuthRegister(CamelModel):
-    """
-    Настоящая регистрация (POST /auth/register). Фронт (submitAuthForm) шлёт
-    {email, password, lang, guestId}: guestId — текущая гостевая сессия, чтобы
-    «усыновить» её (профиль и свайпы остаются, email+пароль привязываются к тому же
-    user). Ответ — тот же UserOut, что и /users.
-    """
-    email: str
-    password: str
-    lang: str = "ru"
-    guest_id: Optional[str] = None
-
-
-class AuthLogin(CamelModel):
-    """POST /auth/login: {email, password} -> UserOut (тот же контракт, что /users)."""
-    email: str
-    password: str
-
-
 class SocialLogin(CamelModel):
-    """POST /auth/social: вход через Google/Яндекс/Telegram.
-
-    Фронт присылает токен, полученный от провайдера, — бэкенд проверяет его
-    САМ у провайдера (social_auth.py), находит/создаёт пользователя и выдаёт
-    серверную сессию. guestId — текущая гостевая сессия, которую «усыновляем»
-    (профиль и свайпы сохраняются). Поля зависят от провайдера:
-      google:   {provider: 'google', token: <id_token (JWT)>}
-      yandex:   {provider: 'yandex', token: <access_token>}
-      telegram: {provider: 'telegram', telegramData: {id, first_name, auth_date, hash, ...}}"""
-    provider: Literal["google", "yandex", "telegram"]
-    token: str = ""              # google id_token / yandex access_token
-    telegram_data: Optional[dict] = None  # payload Login Widget (проверяется HMAC)
-    lang: str = "ru"
-    guest_id: Optional[str] = None
+    provider: Literal["google", "yandex"]
+    code: str = Field(min_length=1, max_length=4096)
+    state: str = Field(pattern=r"^[0-9a-f]{64}$")
+    lang: Literal["ru", "en"] = "ru"
 
 
-# ---------------------------------------------------------------- payments (Stripe)
 class CheckoutSessionOut(CamelModel):
     """POST /payments/checkout-session: URL платёжной страницы Stripe Checkout.
     Фронт просто делает location.href = url — карту вводят на стороне Stripe."""

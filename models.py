@@ -27,10 +27,7 @@ class User(Base):
     guest_token = Column(String, unique=True, index=True, nullable=True)
     is_guest = Column(Boolean, default=True)  # == !isRegistered на фронте
     email = Column(String, unique=True, nullable=True)
-    # Пароль для /auth/login. None у чистых гостей; выставляется только через
-    # POST /auth/register. «Мягкая» email-регистрация (POST /users/{id}/register)
-    # пароль не трогает — такой аккаунт сможет задать пароль позже через
-    # /auth/register с тем же email.
+    # Сохранено для совместимости с прежними аккаунтами.
     password_hash = Column(String, nullable=True)
     lang = Column(String, default="ru")  # "ru" | "en" — фронт двуязычный (STRINGS.ru / STRINGS.en)
     # Страна/родной язык студента (профиль шага "About you"): влияют на
@@ -118,8 +115,7 @@ class University(Base):
 
 class AuthSession(Base):
     """Серверная сессия зарегистрированного пользователя: непрозрачный токен
-    (secrets.token_urlsafe), а не JWT. Выдаётся /auth/register и /auth/login
-    (и /auth/social — см. ниже), удаляется /auth/logout. Персональные ручки
+    (secrets.token_urlsafe), а не JWT. Выдаётся /auth/social, удаляется /auth/logout. Персональные ручки
     зарегистрированных пользователей требуют этот токен — знание числового id
     или guestId чужого аккаунта больше не даёт доступ к его данным.
 
@@ -195,15 +191,10 @@ class ShareLink(Base):
 
 
 class SocialAccount(Base):
-    """Привязка соцвхода (Google/Яндекс/Telegram) к пользователю Admitly.
-
-    Токены провайдеров проверяются на СЕРВЕРЕ (social_auth.py) — связка
-    «аккаунт провайдера → user.id» хранится здесь, в БД, а не в localStorage
-    браузера. Один пользователь может иметь несколько привязок разных
-    провайдеров; вход по любой из них выдаёт серверную сессию (как /auth/login)."""
+    """Уникальная связь (провайдер, стабильный ID) с аккаунтом Admitly."""
     __tablename__ = "social_accounts"
 
-    provider = Column(String, primary_key=True)          # "google" | "yandex" | "telegram"
+    provider = Column(String, primary_key=True)          # "google" | "yandex"
     provider_user_id = Column(String, primary_key=True)  # стабильный id у провайдера (sub / id / user_id)
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     email = Column(String, nullable=True)                # если провайдер дал email

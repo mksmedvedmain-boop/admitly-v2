@@ -94,22 +94,12 @@ Admission Reality (оценка шансов по баллам). 402 вуза в
 - **Stripe-цикл без дыр (R02)**: дедупликация событий по `stripe_events`,
   поиск пользователя по `subscription_id`, 502 при сбое Stripe (рётри),
   «тихий» fallback на 30 дней удалён.
-- **Соцвход (R01)**: валидная Bearer-сессия любого гостевого/соц-аккаунта
-  открывает все ручки пользователя; соц-аккаунт с верифицированным email
-  сразу становится `is_registered`.
-- **Telegram (R01)**: `auth_date` старше 1 часа отвергается (freshness).
-- **Сессии**: TTL 30 дней, ручка `DELETE /users/{id}/sessions` (выход со всех
-  устройств), лимит 10 неудачных логинов / 15 мин на (IP, email) → 429.
+- **Вход** через Google или Яндекс ID. Сессия действует 30 дней.
 - **API-слои чистые (R17)**: `app.js` разбит логически на модули-секции
   (API-слой, scoring, tracker, UI), мёртвые ссылки на MONETIZATION_SPEC.md,
   README_backend.md и tools/build_data.py убраны.
 - **render.yaml (R09)**: `rootDir: Admitly/backend` — путь теперь соответствует
   структуре репозитория.
-- **CI**: `.github/workflows/ci.yml` гоняет все 5 наборов тестов на каждый
-  push/PR.
-- Проверено: test_scoring.py 30/30, test_auth.py 54 ok, test_catalog.py 24 ok,
-  test_fixes.py 13/13, test_social.py (юнит) 7 ok.
-
 ## Структура
 
 ```
@@ -124,8 +114,8 @@ admitly/
 │   ├── models.py            # таблицы БД (users, swipes, sessions, share_links, stripe_events)
 │   ├── schemas.py           # Pydantic-схемы запросов/ответов
 │   ├── scoring.py           # Match Score, шансы, язык, стипендии
-│   ├── auth.py              # регистрация/вход, pbkdf2-хэши, Bearer-сессии
-│   ├── social_auth.py       # Google/Яндекс/Telegram — проверка токенов
+│   ├── auth.py              # старый модуль хэширования паролей
+│   ├── social_auth.py       # Google/Яндекс — проверка токенов
 │   ├── payments.py          # Stripe-чекаут и вебхуки
 │   ├── entitlements.py      # Premium-права
 │   ├── migrations.py        # версионные миграции схемы (schema_version)
@@ -194,49 +184,36 @@ http://localhost:5500/?api=http://127.0.0.1:8000
 
 ### 3. Тесты
 
-Важно: тесты используют самописный фреймворк `check()` (плюс `unittest` в
-`test_fixes.py`), запускать их нужно напрямую — `python3 -m unittest` их не
-найдёт (0 тестов):
+В корне этой версии выполните `python test_oauth.py`. Тесты поднимают FastAPI
+с временной SQLite и подменяют только ответы провайдеров. Ключи не нужны.
 
-```bash
-cd backend
-python3 test_scoring.py    # юнит-тесты скоринга — сервер не нужен
-python3 test_social.py     # соцвход/оплата: юнит-часть без сервера
-python3 test_fixes.py      # миграции, teach_langs, Stripe-дедуп — без сервера
-python3 test_auth.py       # интеграционные — нужен поднятый uvicorn (порт 8000)
-python3 test_catalog.py    # интеграционные — тоже
-```
+## Вход через Google и Яндекс ID
 
-CI (`.github/workflows/ci.yml`) гоняет все пять наборов на каждый push/PR.
+Используйте запуск из начала README. SPA и API должны быть на одном origin.
+Укажите на сервере `OAUTH_ORIGIN` (например, `https://admitly.example`, без пути).
+Для локального запуска можно задать `http://127.0.0.1:8000`, если провайдер
+разрешает такой адрес. В консоли каждого приложения замените домен в таблице
+на свой и зарегистрируйте точный URL возврата.
 
-Актуальный статус: scoring 30/30, auth 54 ok, catalog 24 ok, fixes 13/13,
-social (юнит) 7 ok.
+| Провайдер | Переменные окружения сервера | Redirect URI |
+| --- | --- | --- |
+| [Google](https://developers.google.com/identity/openid-connect/reference), OAuth Web application, scope `openid` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `https://admitly.example/auth/callback/google` |
+| [Яндекс ID](https://yandex.ru/dev/id/doc/ru/codes/code-url), веб-сервис с правом `login:info` | `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET` | `https://admitly.example/auth/callback/yandex` |
 
-## Соцвход (Google / Яндекс / Telegram)
+Не помещайте значения в git, JS или логи. На прокси отключите запись строки
+запроса для `/auth/callback/*`, тел запросов, заголовков авторизации и cookies.
+Без настроек соответствующая кнопка сообщает о недоступности входа.
 
-Связка «аккаунт провайдера → профиль Admitly» хранится в БД (таблица
-`social_accounts`), токены провайдеров проверяет **бэкенд** (`social_auth.py`):
-Google — userinfo.googleapis.com, Яндекс — login.yandex.ru/info,
-Telegram — HMAC-подпись Login Widget токеном бота (плюс freshness: `auth_date`
-старше 1 часа отвергается). Фронт только получает токен и присылает его на
-`POST /auth/social` — как и email-вход, соцвход выдаёт серверную сессию и
-«усыновляет» текущую гостевую (прогресс не теряется).
+Сервер создаёт state и PKCE S256 (HttpOnly cookie на 10 минут), обменивает
+код и запрашивает Google UserInfo или Яндекс /info. Ключ аккаунта — провайдер
+и его постоянный sub/id. Почта и имя для привязки не используются. При первом
+входе сохраняется незарегистрированный гостевой профиль этого браузера.
+Повторный вход открывает сохранённый профиль и выдаёт обычную Bearer-сессию.
 
-Валидная Bearer-сессия открывает все ручки пользователя (гостя и
-зарегистрированного): `/users/{id}`, свайпы, трекер. Соц-аккаунт с
-верифицированным email сразу помечается `is_registered` — можно задать пароль
-и входить по email.
-
-Чтобы кнопки заработали, нужны ключи:
-
-| Провайдер | Что получить | Куда вставить |
-|---|---|---|
-| Google | OAuth client ID (Web) | `OAUTH.google` в `frontend/app.js` |
-| Яндекс | ClientID приложения | `OAUTH.yandex` в `frontend/app.js` |
-| Telegram | токен бота от @BotFather + `/setdomain` | `OAUTH.telegram` = числовая часть до `:`; полный токен — в env `TELEGRAM_BOT_TOKEN` |
-
-Без ключей кнопки честно показывают «скоро» — никаких мёртвых кнопок.
-Подделанный токен сервер отвергает с 401 (проверено тестами).
+**Перед выпуском** проверьте доступ старых пользователей. Вход по паролю
+и прежние способы регистрации отключены. Учётные записи без связи с Google
+или Яндексом требуют отдельного плана переноса с проверкой владельца.
+Уже существующие связи сохранены. Автоматического разделения старых связей нет.
 
 ## Оплата Premium (Stripe)
 
@@ -292,28 +269,17 @@ python3 tools/make_unidata.py
 
 - Bearer-сессии с TTL 30 дней (`sessions.expires_at`), `DELETE
   /users/{id}/sessions` — выход со всех устройств.
-- Лимит на подбор пароля: 10 неудачных попыток за 15 минут на пару
-  (IP, email) → 429 (в памяти процесса).
 - Share-ссылки (`share_links`) — только чтение (GET), Premium-контент
   (PDF-отчёт) по ссылке не отдаётся: серверная проверка прав в
   `entitlements.py` (402 Paywall), а не «доверие фронтенда».
 
 ## Что дальше (идеи продолжения)
 
-1. **Запустить прод** — GitHub → Render (Postgres + API + Static Site),
-   env-переменные из `backend/file.env.example`. Код оплаты и соцвхода уже
-   готов — оживают при вставке ключей.
-2. **Восстановление пароля** — роуты «забыл пароль» + email-сервис
-   (Resend, 100 писем/день бесплатно).
-3. **Дедлайны и заявки** — таблица реальных дедлайнов вуза (сейчас оценка)
+1. **Дедлайны и заявки** — таблица реальных дедлайнов вуза (сейчас оценка)
    + напоминания в шортлист.
 
-## Вход через Telegram и бот Admitly
+## Бот Admitly
 
-Серверная часть входа через Telegram (проверка HMAC-подписи Login Widget, защита
-от повторного использования входа, привязка Telegram ID к аккаунту в таблице
-`social_accounts`) и Telegram-бот Admitly (`telegram_bot.py`: `/start`, `/help`,
-`/site`, описание бота и меню команд) описаны в [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md):
-переменные окружения, настройки в @BotFather (`/newbot`, `/setdomain`) и шаги на
-Render. Без переменной `TELEGRAM_BOT_TOKEN` бот не запускается, а сайт работает
-как раньше.
+Бот и пересылка сообщений поддержки сохранены. Настройки бота описаны
+в [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md). Разделы о входе через Telegram
+относятся к предыдущей версии и для этой ветки не применяются.

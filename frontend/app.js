@@ -87,7 +87,6 @@ const ICONS = {
   graduation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5 12 4l10 4.5-10 4.5-10-4.5Z"/><path d="M6 10.8v4.3c0 1.4 2.7 2.9 6 2.9s6-1.5 6-2.9v-4.3M22 8.5v6"/></svg>',
   google: '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.1 29.3 35 24 35c-6.1 0-11-4.9-11-11s4.9-11 11-11c2.8 0 5.3 1 7.3 2.7l5.7-5.7C33.6 6.5 29.1 4.5 24 4.5 13.2 4.5 4.5 13.2 4.5 24S13.2 43.5 24 43.5 43.5 34.8 43.5 24c0-1.2-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 18.9 13 24 13c2.8 0 5.3 1 7.3 2.7l5.7-5.7C33.6 6.5 29.1 4.5 24 4.5c-7.7 0-14.3 4.4-17.7 10.2z"/><path fill="#4CAF50" d="M24 43.5c5 0 9.5-1.9 12.9-5.1l-6-4.9C29 35 26.6 35.8 24 35.8c-5.2 0-9.6-3.5-11.2-8.3l-6.6 5.1C9.6 39 16.2 43.5 24 43.5z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.4 5.6l6 4.9c3.5-3.2 5.6-8 5.6-13.5 0-1.2-.1-2.4-.4-3.5z"/></svg>',
   yandex: '<svg viewBox="0 0 24 24"><text x="12" y="17.5" text-anchor="middle" font-size="16" font-weight="700" font-family="Georgia, serif" fill="#fff">Я</text></svg>',
-  telegram: '<svg viewBox="0 0 24 24" fill="#fff" stroke="none"><path d="M20.4 3.6 2.8 10.6c-.9.35-.9 1.5.02 1.83l4.4 1.55 1.7 5.4c.2.6.95.75 1.4.28l2.4-2.5 4.3 3.2c.7.5 1.65.13 1.8-.72l3.1-14.6c.16-.83-.6-1.5-1.5-1.44Zm-2 3.15-8 7.3-.4 3.2-1.5-4.7 8.9-6.5c.3-.2.6.15.35.4z"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.3M21 12a9 9 0 0 1-15.5 6.3"/><path d="M18.5 2v4.2h-4.2M5.5 22v-4.2h4.2"/></svg>',
   target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
   coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 15.2c.5.9 1.4 1.3 2.5 1.3 1.7 0 2.8-.9 2.8-2.1 0-3-5.6-1.4-5.6-4.2 0-1.2 1.1-2.1 2.8-2.1 1.1 0 2 .4 2.5 1.3M12 6.3v1.7M12 16v1.7"/></svg>',
@@ -555,16 +554,11 @@ const STRINGS = {
 
     auth_login_title: "Вход в Admitly", auth_login_sub: "Профиль, лайки и подборка хранятся в аккаунте. Заходи с любого устройства.",
     auth_register_title: "Регистрация в Admitly", auth_register_sub: "Сохрани прогресс, чтобы не потерять его на другом устройстве.",
-    auth_email_ph: "you@example.com", auth_password_ph: "Пароль",
-    auth_submit_login: "Войти", auth_submit_register: "Зарегистрироваться", auth_submitting: "Секунду…",
     auth_no_account: "Нет аккаунта?", auth_to_register: "Зарегистрироваться",
-    auth_have_account: "Уже есть аккаунт?", auth_to_login: "Войти",
     auth_logout_btn: "Выйти",
     auth_legal: "Продолжая, ты принимаешь", auth_legal_terms: "оферту", auth_legal_and: "и", auth_legal_privacy: "политику персональных данных",
-    auth_error_generic: "Не получилось. Проверь почту и пароль и попробуй ещё раз.",
     auth_error_network: "Сервер недоступен. Попробуй ещё раз через минуту.",
     auth_session_expired: "Сессия истекла — войди через кнопку в шапке или продолжи как гость.",
-    auth_or: "или", auth_social_soon: "Вход через {provider} ещё не подключён — нужен ключ приложения. Пока можно войти по почте.", auth_social_fail: "Не получилось войти. Попробуй ещё раз или войди по почте.", auth_social_ok: "Вход через {provider} выполнен",
     hero_title: "Найди университет, который реально тебе подходит.",
     hero_sub: "Свайпай вузы вместо десятков вкладок. Совпадение — насколько вуз подходит тебе, шанс — реально ли поступить туда с твоими баллами.",
     hero_cta_primary: "Найти свой вуз",
@@ -856,13 +850,9 @@ const STRINGS = {
 
     auth_login_title: "Log in to Admitly", auth_login_sub: "Your profile, likes and shortlist live in your account — pick up on any device.",
     auth_register_title: "Create your account", auth_register_sub: "Keep your progress tied to you so it isn't lost if you switch devices.",
-    auth_email_ph: "you@example.com", auth_password_ph: "Password",
-    auth_submit_login: "Log in", auth_submit_register: "Create account", auth_submitting: "One sec…",
     auth_no_account: "No account yet?", auth_to_register: "Sign up",
-    auth_have_account: "Already have an account?", auth_to_login: "Log in",
     auth_logout_btn: "Log out",
     auth_legal: "By continuing you agree to the", auth_legal_terms: "terms", auth_legal_and: "and", auth_legal_privacy: "privacy policy",
-    auth_error_generic: "That didn't work. Check your email and password and try again.",
     auth_error_network: "Server's unreachable. Try again in a minute.",
     auth_session_expired: "Session expired — use the login button in the header or continue as a guest.",
     hero_title: "Find a university that actually fits you.",
@@ -1064,8 +1054,7 @@ function saveGuestSession() {
   } catch (e) { /* тихо игнорируем — приватный режим браузера и т.п. */ }
 }
 
-/* ---------- Токен серверной сессии (Bearer). Выдаётся /auth/register и
-   /auth/login, хранится отдельно от гостевой сессии. Персональные ручки
+/* ---------- Токен серверной сессии (Bearer). Выдаётся /auth/social, хранится отдельно от гостевой сессии. Персональные ручки
    (/users/{id}, swipes, matches, dna) для зарегистрированных пользователей
    бэкенд пускает только с ним — guestId и числовой id доступ больше не дают. */
 const AUTH_KEY = 'unimatch_auth_v1';
@@ -1171,9 +1160,6 @@ function apiSaveProfile() {
 function apiFetchUser(userId) {
   return apiRequest(`/users/${userId}`);
 }
-function apiRegisterEmail(userId, email) {
-  return apiRequest(`/users/${userId}/register`, { method: 'POST', body: JSON.stringify({ email }) });
-}
 function apiFetchDeck(userId) {
   // rawResponse: buildDeck() читает и тело, и заголовок X-Deck-Fallback.
   return apiRequest(`/universities?user_id=${userId}`, {}, { rawResponse: true });
@@ -1210,40 +1196,10 @@ function apiDeleteSwipe(userId, universityId) {
   return apiRequest(`/users/${userId}/swipes/${universityId}`, { method: 'DELETE' });
 }
 
-/* ---------- Auth (email + password) ----------
-   Отдельная от apiRequest() обёртка: экран логина показывает ошибку
-   ПРЯМО в форме (см. renderLoginScreen), а не общим toast'ом — поэтому
-   здесь не глушим и не тостим ошибку, а пробрасываем её с текстом из
-   тела ответа бэкенда (FastAPI обычно отдаёт {detail: "..."} на 4xx).
-   Контракт соответствует backend/main.py: POST /auth/login и
-   POST /auth/register (email + password → {id, token, email, ...}). */
-async function authRequest(path, body) {
-  let res;
-  try {
-    res = await fetch(API_BASE + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-  } catch (e) {
-    const err = new Error(t('auth_error_network'));
-    err.isNetwork = true;
-    throw err;
-  }
-  let data = null;
-  try { data = await res.json(); } catch (e) { /* пустое тело — ок для некоторых ошибок */ }
-  if (!res.ok) {
-    const msg = (data && (data.detail || data.message || data.error)) || t('auth_error_generic');
-    throw new Error(typeof msg === 'string' ? msg : t('auth_error_generic'));
-  }
-  return data;
-}
-function apiAuthLogin(email, password) {
-  return authRequest('/auth/login', { email, password });
-}
 async function logoutUser() {
   try { await apiAuthLogout(); } catch (e) { /* сервер мог уснуть — локальную сессию всё равно чистим */ }
   clearAuthSession();
+  lsRemove(PROFILE_EXTRA_KEY);
   try { lsRemove(GUEST_KEY); } catch (e) { }
   location.reload(); // чистый перезапуск: лендинг -> онбординг/вход
 }
@@ -1251,16 +1207,6 @@ function apiAuthLogout() {
   // Сервер удаляет сессию; локально токен и гостевую сессию чистим в logoutUser().
   return apiRequest('/auth/logout', { method: 'POST' });
 }
-function apiAuthRegister(email, password) {
-  // guestId опционален на бэке, но если передать текущую гостевую сессию,
-  // сервер "усыновит" уже сделанный профиль/свайпы вместо пустого нового
-  // аккаунта (см. auth_register в main.py). Раньше guestId/lang вообще не
-  // отправлялись — регистрация технически проходила, но терялся весь
-  // прогресс, сделанный до регистрации, и язык всегда падал на дефолтный "ru".
-  return authRequest('/auth/register', { email, password, lang: state.lang, guestId: state.guestId });
-}
-
-
 /* Сайты и описания (EN/RU) для вузов 51–200, которые приходят только с бэкенда,
    плюс русские описания для первых 50. Подмешиваются в fromApiUni(). */
 
@@ -2564,10 +2510,10 @@ function lpScrollTo(id) {
 /* ============================================================
    LOGIN / REGISTER
    ============================================================ */
-let authState = { mode: 'login', submitting: false, error: null, prefillEmail: null };
+let authMode = 'login';
 
-function showLoginScreen(mode, prefillEmail) {
-  authState = { mode: mode || 'login', submitting: false, error: null, prefillEmail: prefillEmail || null };
+function showLoginScreen(mode) {
+  authMode = mode;
   document.getElementById('login').classList.remove('hidden');
   renderLoginScreen();
   window.scrollTo(0, 0);
@@ -2577,162 +2523,68 @@ function closeLoginScreen() {
   document.getElementById('login').classList.add('hidden');
   updateLpMobileCtaBar();
 }
-function setAuthMode(mode) {
-  authState.mode = mode;
-  authState.error = null;
-  renderLoginScreen();
-}
-function toggleAuthPasswordVisibility() {
-  const input = document.getElementById('auth-password-input');
-  const btn = document.getElementById('auth-pw-toggle-btn');
-  if (!input || !btn) return;
-  const showing = input.type === 'text';
-  input.type = showing ? 'password' : 'text';
-  btn.innerHTML = showing ? ICONS.lockClosed : ICONS.unlock;
-  input.focus();
+function signInOptions() {
+  const ru = state.lang === 'ru';
+  return `<div class="auth-social-col">
+    <button class="auth-social-wide" onclick="socialAuthClick(this,'google')">
+      ${ICONS.google}${ru ? 'Войти через Google' : 'Sign in with Google'}
+    </button>
+    <button class="auth-social-wide" onclick="socialAuthClick(this,'yandex')">
+      ${ICONS.yandex}${ru ? 'Войти через Яндекс ID' : 'Sign in with Yandex ID'}
+    </button>
+    <p class="auth-feedback" role="alert"></p>
+    <p class="auth-note">${ru ? 'При первом входе создадим аккаунт. Чтобы вернуться к своей подборке, выбирай тот же сервис.' : 'Your first sign-in creates an account. Use the same service to return to your shortlist.'}</p>
+  </div>`;
 }
 
-// Реального OAuth пока нет (нужен бэкенд-флоу с каждым провайдером отдельно) —
-// кнопки уже в интерфейсе и кликабельны, чтобы макет выглядел завершённым,
-// но по клику честно говорим, что это скоро появится, а не притворяемся,
-// что вход произошёл.
-/* ============================================================
-   ВХОД ЧЕРЕЗ GOOGLE / ЯНДЕКС / TELEGRAM
-   Ключи вписываются только сюда. Пока поле пустое — кнопка честно
-   говорит, что вход ещё не подключён.
-   - google:   OAuth Client ID (Google Cloud Console → Credentials → Web client),
-               в «Authorized JavaScript origins» добавить домен сайта.
-   - yandex:   ClientID приложения на oauth.yandex.ru (права: login:email, login:info),
-               Redirect URI = адрес сайта.
-   - telegram: числовой bot_id бота (первая часть токена до «:»), в @BotFather
-               выполнить /setdomain и указать домен сайта.
-   ============================================================ */
-const OAUTH = { google: '', yandex: '', telegram: '' };
-
-function loadScriptOnce(src) {
-  return new Promise((resolve, reject) => {
-    if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
-    const el = document.createElement('script');
-    el.src = src; el.async = true; el.onload = () => resolve(); el.onerror = () => reject(new Error('script'));
-    document.head.appendChild(el);
-  });
-}
-function socialProviderName(p) { return { google: 'Google', yandex: 'Яндекс ID', telegram: 'Telegram' }[p] || p; }
-
-async function socialAuthClick(provider) {
-  const key = ({ 'Google': 'google', 'Яндекс ID': 'yandex', 'Telegram': 'telegram' })[provider] || provider;
-  // Telegram: числовой bot_id берём у бэкенда (/auth/telegram/config) — это
-  // публичный id бота (он и так виден в t.me и в самом виджете), а токен бота
-  // остаётся только в переменных окружения на сервере. Благодаря этому кнопка
-  // работает без вписывания ключей в код фронтенда.
-  if (key === 'telegram' && !OAUTH.telegram) {
-    try {
-      const cfg = await apiRequest('/auth/telegram/config');
-      if (cfg && cfg.botId) OAUTH.telegram = String(cfg.botId);
-    } catch (e) { /* бэкенд недоступен — ниже честно скажем, что вход не подключён */ }
-  }
-  if (!OAUTH[key]) { toast(t('auth_social_soon').replace('{provider}', socialProviderName(key))); return; }
+async function socialAuthClick(button, provider) {
+  const group = button.closest('.auth-social-col');
+  const feedback = group.querySelector('.auth-feedback');
+  const ru = state.lang === 'ru';
+  group.querySelectorAll('button').forEach(b => b.disabled = true);
+  feedback.textContent = '';
   try {
-    if (key === 'google') {
-      // Токен получаем через Google Identity Services, а ПРОВЕРЯЕМ его на
-      // нашем бэкенде (/auth/social дергает userinfo.googleapis.com): связка
-      // «Google-аккаунт → профиль Admitly» хранится в БД, не в localStorage.
-      await loadScriptOnce('https://accounts.google.com/gsi/client');
-      const client = google.accounts.oauth2.initTokenClient({
-        client_id: OAUTH.google, scope: 'openid email profile',
-        callback: async resp => {
-          if (!resp || !resp.access_token) { toast(t('auth_social_fail')); return; }
-          await completeSocialLogin({ provider: 'google', token: resp.access_token });
-        }
-      });
-      client.requestAccessToken();
-    } else if (key === 'yandex') {
-      // Открываем окно Яндекса; после входа он вернёт нас на сайт с токеном в адресе
-      // (#access_token=...), это ловит handleYandexRedirect() при загрузке страницы.
-      const redirect = location.origin + location.pathname;
-      lsSet('unimatch_yandex_pending', '1');
-      location.href = `https://oauth.yandex.ru/authorize?response_type=token&client_id=${encodeURIComponent(OAUTH.yandex)}&redirect_uri=${encodeURIComponent(redirect)}&state=yandex`;
-    } else if (key === 'telegram') {
-      // Login Widget присылает подписанный payload (hash) — проверяем его
-      // HMAC-подпись на бэкенде токеном бота (TELEGRAM_BOT_TOKEN в env).
-      await loadScriptOnce('https://telegram.org/js/telegram-widget.js?22');
-      window.Telegram.Login.auth({ bot_id: OAUTH.telegram, request_access: 'write', lang: state.lang }, async data => {
-        if (!data || !data.id) { toast(t('auth_social_fail')); return; }
-        await completeSocialLogin({ provider: 'telegram', telegramData: data });
-      });
-    }
-  } catch (e) { toast(t('auth_social_fail')); }
-}
-
-async function handleYandexRedirect() {
-  const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('state') !== 'yandex' || !h.get('access_token')) return false;
-  history.replaceState(null, '', location.pathname);
-  lsRemove('unimatch_yandex_pending');
-  // Токен Яндекса уходит на /auth/social — бэкенд сам дергает
-  // login.yandex.ru/info и валидирует его (раньше это делал браузер).
-  await completeSocialLogin({ provider: 'yandex', token: h.get('access_token') });
-  return true;
-}
-
-/* Соцвход через бэкенд: POST /auth/social {provider, token | telegramData,
-   guestId}. Бэкенд проверяет токен у провайдера (Google userinfo /
-   Яндекс login.yandex.ru/info / Telegram HMAC), находит или создаёт
-   пользователя (гостевая сессия «усыновляется» — прогресс сохраняется) и
-   выдаёт серверный Bearer-токен — ровно как email-вход. Связка живёт в
-   таблице social_accounts БД, а не в localStorage браузера. */
-async function completeSocialLogin({ provider, token, telegramData }) {
-  try {
-    const user = await apiRequest('/auth/social', {
-      method: 'POST',
-      body: JSON.stringify({
-        provider,
-        token: token || '',
-        telegramData: telegramData || null,
-        lang: state.lang,
-        guestId: state.guestId || null,
-      }),
-    });
-    if (user.sessionToken) saveAuthSession(user.sessionToken);
-    state.guestId = user.guestId || state.guestId;
-    toast(t('auth_social_ok').replace('{provider}', socialProviderName(provider)));
-    await loadSessionForUser(user.id);
+    const { url } = await apiRequest('/auth/social/' + provider + '/start', { method: 'POST' }, { silent: true });
+    sessionStorage.setItem('admitly_login_lang', state.lang);
+    location.assign(url);
   } catch (e) {
-    toast(e && e.message ? e.message : t('auth_social_fail'));
+    feedback.textContent = e.status === 503
+      ? (ru ? 'Этот способ входа ещё не настроен. Выбери другой.' : 'This service is not configured. Choose another option.')
+      : t('auth_error_network');
+  } finally {
+    group.querySelectorAll('button').forEach(b => b.disabled = false);
   }
 }
 
-async function submitAuthForm(e) {
-  e.preventDefault();
-  if (authState.submitting) return;
-  const email = document.getElementById('auth-email-input').value.trim();
-  const password = document.getElementById('auth-password-input').value;
-  if (!email || !password) return;
-
-  authState.submitting = true;
-  authState.error = null;
-  renderLoginScreen();
-
-  try {
-    const user = authState.mode === 'register'
-      ? await apiAuthRegister(email, password)
-      : await apiAuthLogin(email, password);
-    // Бэкенд выдаёт токен серверной сессии только в /auth/register и /auth/login
-    // (sessionToken); остальные ручки его не возвращают. Без токена персональные
-    // запросы зарегистрированного пользователя упадут с 401.
-    if (user.sessionToken) saveAuthSession(user.sessionToken);
-    state.guestId = user.guestId || state.guestId;
-    await loadSessionForUser(user.id);
-  } catch (err) {
-    authState.submitting = false;
-    authState.error = err.message || t('auth_error_generic');
-    renderLoginScreen();
+async function completeSocialLogin(params) {
+  const provider = params.get('oauth');
+  const code = params.get('code');
+  const nonce = params.get('state');
+  const ru = state.lang === 'ru';
+  if (params.get('error') === 'access_denied') {
+    return ru ? 'Вход отменён. Можно попробовать снова.' : 'Sign-in cancelled. You can try again.';
   }
+  if (code && nonce && !params.get('error')) {
+    try {
+      const user = await apiRequest('/auth/social', {
+        method: 'POST',
+        body: JSON.stringify({ provider, code, state: nonce, lang: state.lang }),
+      }, { silent: true });
+      if (!user.sessionToken) throw new Error();
+      saveAuthSession(user.sessionToken);
+      state.guestId = user.guestId;
+      await loadSessionForUser(user.id);
+      return null;
+    } catch (e) {
+      if (!e.status) return t('auth_error_network');
+    }
+  }
+  return ru ? 'Не удалось подтвердить вход. Попробуй ещё раз.' : 'Sign-in failed. Please try again.';
 }
 
 function renderLoginScreen() {
   const box = document.getElementById('login');
-  const isRegister = authState.mode === 'register';
+  const isRegister = authMode === 'register';
   box.innerHTML = `
     <div class="auth-bg" aria-hidden="true">
       <div class="lp-bg-fx-day" style="--sky-top:#DCEEFB;--sky-haze:#EAF4FA;--sky-near:#BFE3EA;--sky-far:#DCEEFB;--p:1">${heroDayMistMarkup()}${heroDayCloudsMarkup()}</div>
@@ -2747,41 +2599,11 @@ function renderLoginScreen() {
         <div class="auth-mark">${ICONS.logo}</div>
         <h1 class="auth-title">${t(isRegister ? 'auth_register_title' : 'auth_login_title')}</h1>
         <p class="auth-sub">${t(isRegister ? 'auth_register_sub' : 'auth_login_sub')}</p>
-        <div class="auth-card">
-          <form onsubmit="submitAuthForm(event)">
-            ${authState.error ? `<div class="auth-error" role="alert">${ICONS.info}<span>${esc2(authState.error)}</span></div>` : ''}
-            <div class="auth-field">
-              <input id="auth-email-input" type="email" autocomplete="email" placeholder="${t('auth_email_ph')}" required>
-            </div>
-            <div class="auth-field has-toggle">
-              <input id="auth-password-input" type="password" autocomplete="${isRegister ? 'new-password' : 'current-password'}" placeholder="${t('auth_password_ph')}" required minlength="6">
-              <button type="button" class="auth-pw-toggle" id="auth-pw-toggle-btn" onclick="toggleAuthPasswordVisibility()" aria-label="toggle password visibility">${ICONS.lockClosed}</button>
-            </div>
-            <button type="submit" class="lp-btn lp-btn-primary auth-submit" ${authState.submitting ? 'disabled' : ''}>
-              ${authState.submitting ? t('auth_submitting') : t(isRegister ? 'auth_submit_register' : 'auth_submit_login')}
-            </button>
-          </form>
-          <div class="auth-social-divider"><span>${t('auth_or')}</span></div>
-          <div class="auth-social-row">
-            <button type="button" class="auth-social-btn auth-social-google" aria-label="Google" title="Google" onclick="socialAuthClick('Google')">${ICONS.google}</button>
-            <button type="button" class="auth-social-btn auth-social-yandex" aria-label="Яндекс ID" title="Яндекс ID" onclick="socialAuthClick('Яндекс ID')">${ICONS.yandex}</button>
-            <button type="button" class="auth-social-btn auth-social-telegram" aria-label="Telegram" title="Telegram" onclick="socialAuthClick('Telegram')">${ICONS.telegram}</button>
-          </div>
-        </div>
-        <div class="auth-switch">
-          ${isRegister
-      ? `${t('auth_have_account')} <button onclick="setAuthMode('login')">${t('auth_to_login')}</button>`
-      : `${t('auth_no_account')} <button onclick="setAuthMode('register')">${t('auth_to_register')}</button>`}
-        </div>
+        ${signInOptions()}
         <p class="auth-legal"><span>${t('auth_legal')} <a href="#" onclick="openLegal('terms');return false;">${t('auth_legal_terms')}</a></span> <span>${t('auth_legal_and')} <a href="#" onclick="openLegal('privacy');return false;">${t('auth_legal_privacy')}</a>.</span></p>
       </div>
     </div>`;
 
-  // Prefill email подставляем через DOM, а не интерполяцией в innerHTML:
-  // в шаблон попадал бы пользовательский ввод из баннера (guest-email-input),
-  // а регулярка email допускает кавычки — value="..." можно было бы «сломать».
-  const prefillInput = document.getElementById('auth-email-input');
-  if (prefillInput && authState.prefillEmail) prefillInput.value = authState.prefillEmail;
 }
 
 // Заголовок хиро с маркер-хайлайтом на ключевом слове (RU: "реально", EN: "actually") —
@@ -4973,7 +4795,7 @@ function renderSidebar() {
       <span class="sb-pm-text"><b>${premiumNavHint()}</b><small>${t('sb_pm_cta')}</small></span>
     </button>` : '';
   const statusLine = state.isRegistered
-    ? t('account_line', state.email)
+    ? (state.email ? t('account_line', state.email) : (state.lang === 'ru' ? 'Аккаунт Admitly' : 'Admitly account'))
     : t('guest_line', state.guestId ? state.guestId.slice(0, 10) : '');
   document.getElementById('sidebar').innerHTML = `
     <div class="logo" onclick="backToLanding()" style="cursor:pointer;" title="${state.lang === 'ru' ? 'Вернуться на главную' : 'Back to home'}"><div class="logo-mark">${ICONS.logo}</div><div class="logo-text">Admitly</div></div>
@@ -5001,84 +4823,13 @@ function renderSidebar() {
     </div>`;
 }
 
-// Состояние формы на вкладке "Профиль" — отдельное от authState полноэкранного
-// /login, чтобы ошибка/спиннер здесь не задевали оверлей логина (и наоборот),
-// если оба когда-нибудь окажутся в DOM одновременно.
-let accountAuthState = { submitting: false, error: null };
-
-async function submitAccountRegister(e) {
-  e.preventDefault();
-  if (accountAuthState.submitting) return;
-  const email = document.getElementById('account-email-input').value.trim();
-  const password = document.getElementById('account-password-input').value;
-  if (!email || !password) return;
-
-  accountAuthState.submitting = true;
-  accountAuthState.error = null;
-  renderAccount();
-
-  try {
-    const user = await apiAuthRegister(email, password);
-    if (user.sessionToken) saveAuthSession(user.sessionToken);
-    state.guestId = user.guestId || state.guestId;
-    await loadSessionForUser(user.id);
-    accountAuthState.submitting = false;
-  } catch (err) {
-    accountAuthState.submitting = false;
-    accountAuthState.error = err.message || t('auth_error_generic');
-    renderAccount();
-  }
-}
-
-function toggleAccountPasswordVisibility() {
-  const input = document.getElementById('account-password-input');
-  const btn = document.getElementById('account-pw-toggle-btn');
-  const show = input.type === 'password';
-  input.type = show ? 'text' : 'password';
-  btn.innerHTML = show ? ICONS.unlock : ICONS.lockClosed;
-}
-
-/* ---------- "Профиль" на мобильном ----------
-   Раньше это был отдельный bottom sheet поверх текущего экрана — открывался
-   и закрывался иначе, чем остальные вкладки (Discover/Matches/Tracker/DNA),
-   которые просто меняют #content через go(screen). Теперь "Профиль" —
-   такая же вкладка: go('account') → renderApp() → renderAccount() ниже,
-   без отдельного оверлея/анимации снизу.
-
-   Раньше незарегистрированный гость видел здесь только одну кнопку
-   "Зарегистрироваться" в пустом auth-box — по сути кнопку в никуда, без
-   намёка на то, что произойдёт после клика. Теперь та же самая форма
-   (email + пароль + соцкнопки), что и на полноэкранном /login — просто
-   встроенная прямо в вкладку, а не за отдельным переходом. */
 function renderAccount() {
   const p = state.profile;
   const statusLine = state.isRegistered
-    ? t('account_line', state.email)
+    ? (state.email ? t('account_line', state.email) : (state.lang === 'ru' ? 'Аккаунт Admitly' : 'Admitly account'))
     : t('guest_line', state.guestId ? state.guestId.slice(0, 10) : '');
   const strengthLine = `${t('strength_label')}: ${academicStrength(p)}/100${(!p.tests.SAT.taken && !p.tests.ACT.taken) ? ' (GPA only)' : ''}`;
-  const guestForm = `
-        <div class="auth-card" style="margin-bottom:18px;">
-          <form onsubmit="submitAccountRegister(event)">
-            ${accountAuthState.error ? `<div class="auth-error" role="alert">${ICONS.info}<span>${esc2(accountAuthState.error)}</span></div>` : ''}
-            <div class="auth-field">
-              <input id="account-email-input" type="email" autocomplete="email" placeholder="${t('auth_email_ph')}" required>
-            </div>
-            <div class="auth-field has-toggle">
-              <input id="account-password-input" type="password" autocomplete="new-password" placeholder="${t('auth_password_ph')}" required minlength="6">
-              <button type="button" class="auth-pw-toggle" id="account-pw-toggle-btn" onclick="toggleAccountPasswordVisibility()" aria-label="toggle password visibility">${ICONS.lockClosed}</button>
-            </div>
-            <button type="submit" class="lp-btn lp-btn-primary auth-submit" ${accountAuthState.submitting ? 'disabled' : ''}>
-              ${accountAuthState.submitting ? t('auth_submitting') : t('auth_submit_register')}
-            </button>
-          </form>
-          <div class="auth-social-divider"><span>${t('auth_or')}</span></div>
-          <div class="auth-social-row">
-            <button type="button" class="auth-social-btn auth-social-google" aria-label="Google" title="Google" onclick="socialAuthClick('Google')">${ICONS.google}</button>
-            <button type="button" class="auth-social-btn auth-social-yandex" aria-label="Яндекс ID" title="Яндекс ID" onclick="socialAuthClick('Яндекс ID')">${ICONS.yandex}</button>
-            <button type="button" class="auth-social-btn auth-social-telegram" aria-label="Telegram" title="Telegram" onclick="socialAuthClick('Telegram')">${ICONS.telegram}</button>
-          </div>
-        </div>
-        <div class="auth-switch" style="margin-bottom:18px;">${t('auth_have_account')} <button onclick="showLoginScreen('login')">${t('auth_to_login')}</button></div>`;
+  const guestForm = signInOptions();
   document.getElementById('content').innerHTML = `
     <div class="content-header">
       <div><h1 class="content-title">${t('nav_account')}</h1></div>
@@ -5088,7 +4839,7 @@ function renderAccount() {
         <div class="auth-mark">${ICONS.user}</div>
         <h1 class="auth-title">${esc2(majorsLabel(p.majors))}</h1>
         <p class="auth-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}<br>${strengthLine}</p>
-        ${!state.isRegistered ? guestForm : ''}
+        ${!state.isRegistered ? guestForm : `<button class="restart-btn" onclick="logoutUser()">${t('auth_logout_btn')}</button>`}
         ${premiumStatusBlockHtml()}
         ${supportCardHtml()}
         <div class="sidebar-foot-row account-lang-theme-row" style="justify-content:center;gap:20px;margin-bottom:14px;">
@@ -5223,14 +4974,14 @@ const LEGAL = {
     ru: {
       title: 'Конфиденциальность',
       body: `<p>Admitly — учебный демо-проект (портфолио для поступления в университет), а не коммерческий сервис.</p>
-             <p>Что сохраняется: анкета онбординга (GPA, баллы тестов, предпочтения) и свайпы — на сервере проекта, привязаны к случайному ID устройства, без пароля и без email, если ты сам его не указал.</p>
+             <p>Что сохраняется: анкета онбординга (GPA, баллы тестов, предпочтения) и свайпы — на сервере проекта, привязаны к гостевой сессии или к ID аккаунта Google или Яндекса.</p>
              <p>Данные не продаются и не передаются третьим лицам. Используются только для расчёта Match Score и Admission Reality внутри самого приложения.</p>
              <p>Если хочешь, чтобы твои данные удалили — напиши на <a href="mailto:vanya.medvedev.11.00@mail.ru">vanya.medvedev.11.00@mail.ru</a>.</p>`
     },
     en: {
       title: 'Privacy',
       body: `<p>Admitly is a student demo project (a college-application portfolio piece), not a commercial service.</p>
-             <p>What's stored: your onboarding profile (GPA, test scores, preferences) and swipes — on the project's server, tied to a random device ID, no password or email unless you provide one.</p>
+             <p>What's stored: your onboarding profile (GPA, test scores, preferences) and swipes — on the project's server, linked to a guest session or your Google or Yandex account ID.</p>
              <p>Data isn't sold or shared with third parties. It's used only to calculate Match Score and Admission Reality inside the app itself.</p>
              <p>Want your data deleted? Email <a href="mailto:vanya.medvedev.11.00@mail.ru">vanya.medvedev.11.00@mail.ru</a>.</p>`
     }
@@ -7232,7 +6983,7 @@ function renderDNA() {
    ============================================================ */
 /* Раньше это тело try{} жило только внутри init(). Вынесено в отдельную
    функцию, чтобы её же вызывать сразу после успешного логина/регистрации
-   (submitAuthForm) — не дублировать 3 запроса и переключение экранов. */
+   (completeSocialLogin) — не дублировать 3 запроса и переключение экранов. */
 async function loadSessionForUser(userId) {
   state.userId = userId;
   state.deckLoading = true;
@@ -7279,7 +7030,8 @@ async function loadSessionForUser(userId) {
   document.documentElement.lang = state.lang;
   state.isPremium = !!user.isPremium;
   state.profile = Object.assign(state.profile, user.profile);
-  applyProfileExtras(state.profile);
+  if (user.isRegistered) ensureProfileExtras(state.profile);
+  else applyProfileExtras(state.profile);
   // users.majors теперь хранится на бэке. Если её нет (старые клиенты/гость),
   // восстанавливаем мульти-select из profile.major.
   state.profile.majors = Array.isArray(state.profile.majors) && state.profile.majors.length
@@ -7384,7 +7136,7 @@ async function checkPaymentReturn(userId) {
   }
   // Конфиг оплаты {stripe, demo} — фронт рисует честные кнопки Premium.
   loadPaymentsConfig();
-  if (location.hash.includes('access_token') && await handleYandexRedirect()) return;
+
   loadAuthSession(); // Bearer-токен нужен loadSessionForUser ниже (GET /users/{id})
   const saved = loadGuestSession();
   // синхронизируем html lang с языком сессии (переносы слов, a11y)
@@ -7395,6 +7147,17 @@ async function checkPaymentReturn(userId) {
   // (лайки/профиль) — каждый F5 начинал жизнь заново.
   if (saved && saved.guestId) state.guestId = saved.guestId;
 
+  if (oauthReturn) {
+    state.lang = sessionStorage.getItem('admitly_login_lang') || saved?.lang || 'ru';
+    sessionStorage.removeItem('admitly_login_lang');
+    const error = await completeSocialLogin(oauthReturn);
+    if (!error) return;
+    if (saved?.userId) await loadSessionForUser(saved.userId);
+    else renderLanding();
+    showLoginScreen('login');
+    document.querySelector('#login .auth-feedback').textContent = error;
+    return;
+  }
   if (saved && saved.userId) {
     state.lang = saved.lang || 'ru';
     await loadSessionForUser(saved.userId);
