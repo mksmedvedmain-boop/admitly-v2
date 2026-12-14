@@ -84,6 +84,8 @@ def verify_yandex(access_token: str) -> dict:
         )
     except Exception:
         raise SocialVerifyError("Не удалось проверить токен Яндекса — попробуй ещё раз")
+    if info.get("client_id") != "ffb73dd5150246d5a9202bc9fb6b8feb":
+        raise SocialVerifyError("Ответ Яндекса предназначен для другого приложения")
     if not info.get("id"):
         raise SocialVerifyError("Токен Яндекса недействителен")
     return {

@@ -544,7 +544,7 @@ def telegram_login_config():
     """
     bid = telegram_bot.bot_id()
     return {
-        "enabled": bool(bid),
+        "enabled": bool(bid and telegram_bot.bot_token()),
         "botId": bid,
         "botUsername": telegram_bot.bot_username(),
         "siteUrl": telegram_bot.site_url(),
