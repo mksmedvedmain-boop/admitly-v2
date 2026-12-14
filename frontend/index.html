@@ -2,6 +2,10 @@
 <html lang="ru">
 
 <head>
+  <script>
+    const oauthReturn = location.hash.startsWith('#oauth=') ? new URLSearchParams(location.hash.slice(1)) : null;
+    if (oauthReturn) history.replaceState(null, '', '/');
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Admitly — Find your fit</title>
@@ -43,7 +47,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261213-v6">
+  <link rel="stylesheet" href="styles.css?v=20261214-v1">
 </head>
 
 <body>
@@ -74,7 +78,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
   <script src="unidata.js?v=20261119-audit"></script>
-  <script src="app.js?v=20261213-v6"></script>
+  <script src="app.js?v=20261214-v1"></script>
 </body>
 
 </html>

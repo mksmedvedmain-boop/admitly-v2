@@ -3,7 +3,7 @@ import logging
 import os
 import time
 import uuid
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import List
 
@@ -20,12 +20,11 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 import models
 import schemas
 import scoring
-import auth
 import entitlements
 import payments
 import placements
-import social_auth  # noqa: F401 — проверка токенов соцвхода (роут /auth/social)
-import telegram_bot  # бот Admitly: /start, описание сервиса, ссылка на сайт
+import social_auth
+import telegram_bot
 from database import Base, engine, get_db
 import migrations
 import seed_data
@@ -35,15 +34,6 @@ logger = logging.getLogger(__name__)
 Base.metadata.create_all(bind=engine)  # новые таблицы (create_all не трогает существующие)
 migrations.apply(engine)               # версионированные изменения СХЕМЫ существующих таблиц
 seed_data.seed()
-
-
-def _normalize_email(email: str) -> str:
-    return (email or "").strip().lower()
-
-
-def _valid_email(email: str) -> bool:
-    import re
-    return bool(re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email))
 
 
 # ---------------------------------------------------------------- sessions / access control
@@ -323,148 +313,6 @@ def create_or_update_guest(payload: schemas.UserCreate, db: Session = Depends(ge
     return _user_out(user)
 
 
-@app.post("/users/{user_id}/register", response_model=schemas.UserOut)
-def register_email(user_id: int, payload: schemas.RegisterEmail, db: Session = Depends(get_db), request: Request = None):
-    """«Мягкая» регистрация: гость оставляет email, чтобы не потерять список Matches
-    (тот же user.id, is_guest становится False — как isRegistered=true на фронте).
-    Пароль не задаёт — для входа потом нужно до-регистрироваться через /auth/register
-    с тем же email (guest-данные при этом «усыновятся», если передать guestId)."""
-    user = _require_access(db, user_id, request)
-    email = _normalize_email(payload.email)
-    if not _valid_email(email):
-        raise HTTPException(400, "Введи корректный email")
-    existing = db.query(models.User).filter(models.User.email == email).first()
-    if existing and existing.id != user.id:
-        raise HTTPException(400, "Этот email уже привязан к другому аккаунту")
-    user.email = email
-    user.is_guest = False
-    db.commit()
-    db.refresh(user)
-    return _user_out(user)
-
-
-@app.post("/auth/register", response_model=schemas.UserOut)
-def auth_register(payload: schemas.AuthRegister, db: Session = Depends(get_db)):
-    """
-    Настоящая регистрация с паролем. Контракт фронтенда (submitAuthForm →
-    apiAuthRegister): {email, password, lang, guestId} → UserOut — тот же объект,
-    что отдают /users и /users/{id}. Пароль хранится только как PBKDF2-хеш
-    (auth.py), в ответе его никогда нет.
-
-    Ключевой сценарий: guestId передаётся при регистрации с онбординга/гостя —
-    тогда email+пароль привязываются к уже существующему user, и весь прогресс
-    (профиль, свайпы, Matches) сохраняется. Без guestId создаётся новый user
-    с дефолтным профилем.
-    """
-    email = _normalize_email(payload.email)
-    if not _valid_email(email):
-        raise HTTPException(400, "Введи корректный email")
-    if len(payload.password) < 6:
-        raise HTTPException(400, "Пароль — минимум 6 символов")
-
-    existing = db.query(models.User).filter(models.User.email == email).first()
-
-    # «Усыновление» гостя: регистрируемся поверх текущей гостевой сессии.
-    guest = None
-    if payload.guest_id:
-        guest = (
-            db.query(models.User)
-            .filter(models.User.guest_token == payload.guest_id)
-            .first()
-        )
-
-    if existing and existing.password_hash:
-        # Аккаунт с паролем уже есть — email занят. Ошибка намеренно не
-        # раскрывает, есть ли у аккаунта пароль.
-        raise HTTPException(400, "Этот email уже привязан к другому аккаунту")
-
-    if guest and guest.password_hash:
-        # Гостевая сессия уже привязана к аккаунту с паролем: регистрация с
-        # новым email перезаписала бы этот аккаунт. Не допускаем.
-        raise HTTPException(400, "Эта сессия уже привязана к аккаунту — войди")
-
-    if existing:
-        # Аккаунт существует, но без пароля — это «мягкая» email-регистрация.
-        # Установить пароль можно только доказав владение гостевой сессией
-        # этого же аккаунта (guestId): иначе любой, кто знает email, смог бы
-        # захватить аккаунт вместе со списком Matches.
-        if not guest or guest.id != existing.id:
-            raise HTTPException(400, "Этот email уже привязан к другому аккаунту")
-        user = existing
-    elif guest:
-        user = guest
-    else:
-        user = models.User(
-            guest_token=payload.guest_id or str(uuid.uuid4()),
-            is_guest=True,
-        )
-        db.add(user)
-
-    user.email = email
-    user.password_hash = auth.hash_password(payload.password)
-    user.is_guest = False
-    if payload.lang in ("ru", "en"):
-        user.lang = payload.lang
-    db.flush()  # присваиваем id новой записи до выдачи сессии
-    token = _issue_session(db, user.id)
-    db.commit()
-    db.refresh(user)
-    return _user_out(user, session_token=token)
-
-
-# ---------------------------------------------------------------- rate limiting (login)
-# Защита от перебора паролей: до LOGIN_MAX_FAILURES неудачных попыток за
-# LOGIN_WINDOW_SECONDS с одного источника (IP) по одному email. Счётчики в
-# памяти процесса — для одного инстанса на Render этого достаточно; при
-# горизонтальном масштабировании переносим в Redis/таблицу.
-LOGIN_MAX_FAILURES = 10
-LOGIN_WINDOW_SECONDS = 15 * 60
-_login_failures: dict = defaultdict(list)  # key: (ip, email) -> [timestamps]
-
-
-def _client_ip(request: Request) -> str:
-    # The ASGI server resolves forwarded headers only for trusted proxies.
-    return request.client.host if request and request.client else "unknown"
-
-
-def _login_blocked(request: Request, email: str) -> bool:
-    now = time.monotonic()
-    key = (_client_ip(request), email)
-    recent = [ts for ts in _login_failures[key] if now - ts < LOGIN_WINDOW_SECONDS]
-    _login_failures[key] = recent
-    return len(recent) >= LOGIN_MAX_FAILURES
-
-
-def _record_login_failure(request: Request, email: str) -> None:
-    _login_failures[(_client_ip(request), email)].append(time.monotonic())
-
-
-@app.post("/auth/login", response_model=schemas.UserOut)
-def auth_login(payload: schemas.AuthLogin, db: Session = Depends(get_db), request: Request = None):
-    """
-    Вход по email+паролю → UserOut. Фронт (submitAuthForm) дальше зовёт
-    GET /users/{id} и грузит сессию как после создания пользователя.
-    Защита от перебора: после 10 неудачных попыток за 15 минут с одного
-    источника по этому email — 429 без подсказки, что угадано.
-    """
-    email = _normalize_email(payload.email)
-    if _login_blocked(request, email):
-        raise HTTPException(429, "Слишком много попыток входа — попробуй позже")
-    user = db.query(models.User).filter(models.User.email == email).first()
-    if (
-        not user
-        or not user.password_hash
-        or not auth.verify_password(payload.password, user.password_hash)
-    ):
-        _record_login_failure(request, email)
-        # Одна и та же ошибка и на «нет такого email», и на «неверный пароль» —
-        # не раскрываем, существует ли аккаунт.
-        raise HTTPException(401, "Неверный email или пароль")
-    token = _issue_session(db, user.id)
-    db.commit()
-    return _user_out(user, session_token=token)
-
-
 @app.post("/auth/logout")
 def auth_logout(db: Session = Depends(get_db), request: Request = None):
     """Удаляет текущую сессию (по Bearer-токену). Идемпотентно: нет токена —
@@ -487,162 +335,80 @@ def revoke_all_sessions(user_id: int, db: Session = Depends(get_db), request: Re
     return {"ok": True, "deleted": deleted}
 
 
-def _telegram_fingerprint(tg: dict) -> str:
-    """Отпечаток одного входа Telegram: id + время + подпись.
-
-    Подпись виджета подтверждает подлинность, но не мешает отправить тот же
-    payload повторно. Отпечаток хранится в telegram_login_uses и делает вход
-    одноразовым — см. _guard_telegram_replay.
-    """
-    import hashlib
-    raw = f"{tg.get('id')}:{tg.get('auth_date')}:{tg.get('hash')}"
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-
-
-def _guard_telegram_replay(db: Session, tg: dict) -> None:
-    """Запрещает повторно использовать уже принятый payload Login Widget.
-
-    Вызывается ПОСЛЕ проверки подписи (social_auth.verify_telegram) и ДО
-    создания/входа в аккаунт: подделанные данные сюда вообще не доходят, а
-    валидные, но уже использованные — отклоняются с 401.
-    """
-    try:
-        auth_date = int(tg.get("auth_date") or 0)
-    except (TypeError, ValueError):
-        auth_date = 0
-    fingerprint = _telegram_fingerprint(tg)
-    if db.query(models.TelegramLoginUse).filter(
-        models.TelegramLoginUse.fingerprint == fingerprint
-    ).first():
-        raise HTTPException(401, "Данные входа Telegram уже использованы — войди заново")
-    # Чистим записи старше двух суток: свежесть payload и так ограничена 24
-    # часами (social_auth), поэтому более старые отпечатки не нужны.
-    db.query(models.TelegramLoginUse).filter(
-        models.TelegramLoginUse.auth_date < int(time.time()) - 2 * 24 * 60 * 60
-    ).delete()
-    db.add(models.TelegramLoginUse(
-        fingerprint=fingerprint,
-        telegram_id=str(tg.get("id") or ""),
-        auth_date=auth_date,
-    ))
-    try:
-        db.flush()  # уникальность отпечатка проверяется здесь, а не в конце
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(401, "Данные входа Telegram уже использованы — войди заново")
-
-
-@app.get("/auth/telegram/config")
-def telegram_login_config():
-    """Публичные параметры входа через Telegram для фронтенда.
-
-    Отдаётся только то, что и так публично: числовой id бота (он виден в
-    ссылке t.me и в самом Login Widget) и имя бота. Токен бота живёт
-    исключительно в переменной окружения TELEGRAM_BOT_TOKEN и наружу не
-    уходит. Если бот не настроен, enabled=false — фронт честно скажет, что
-    вход ещё не подключён, вместо того чтобы ломаться.
-    """
-    bid = telegram_bot.bot_id()
-    return {
-        "enabled": bool(bid),
-        "botId": bid,
-        "botUsername": telegram_bot.bot_username(),
-        "siteUrl": telegram_bot.site_url(),
-    }
-
-
 @app.get("/telegram/health")
 def telegram_health():
     """Состояние фонового бота: запущен ли пуллинг. Без секретов."""
     return telegram_bot.health()
 
 
-@app.post("/auth/social", response_model=schemas.UserOut)
-def auth_social(payload: schemas.SocialLogin, db: Session = Depends(get_db)):
-    """Вход через Google/Яндекс/Telegram — с серверной проверкой токена.
+@app.post("/auth/social/{provider}/start")
+def start_social(provider: str, response: Response):
+    return social_auth.start(provider, response)
 
-    Фронт присылает токен провайдера, social_auth.verify() проверяет его у
-    провайдера (Google tokeninfo / Яндекс login.yandex.ru/info / Telegram
-    HMAC), и связка «аккаунт провайдера → user» хранится в таблице
-    social_accounts — не в localStorage.
 
-    Повторный вход по той же соц-кнопке находит эту связку и выдаёт сессию.
-    Первый вход «усыновляет» текущую гостевую сессию (guest_id) — профиль и
-    свайпы сохраняются; если email от провайдера совпал с существующим
-    аккаунтом, привязываемся к нему (email подтверждён самим провайдером)."""
-    import social_auth
+@app.get("/auth/callback/{provider}", include_in_schema=False)
+def oauth_callback(provider: str, request: Request):
+    # Strip the query before Uvicorn emits its access log. Only the same-origin
+    # SPA receives the short-lived code, never a provider token.
+    from urllib.parse import urlencode
 
-    try:
-        verified = social_auth.verify(payload.provider, payload.model_dump())
-    except social_auth.SocialVerifyError as e:
-        # Токен не прошёл проверку — 401 с сообщением, которое можно показать
-        # пользователю (не 500: это ожидаемая ошибка, а не сбой сервера).
-        raise HTTPException(401, str(e))
-    provider_user_id = verified["provider_user_id"]
-    email = verified.get("email")
+    params = request.query_params
+    request.scope["query_string"] = b""
+    if provider not in social_auth.PROVIDERS:
+        raise HTTPException(404)
+    result = {key: params.get(key, "") for key in ("code", "state", "error")}
+    return RedirectResponse("/#oauth=" + provider + "&" + urlencode(result), status_code=303,
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
-    # Telegram: подпись уже проверена, теперь одноразовость — один и тот же
-    # payload нельзя использовать дважды (защита от replay).
-    if payload.provider == "telegram" and payload.telegram_data:
-        _guard_telegram_replay(db, payload.telegram_data)
 
-    # 1) Уже есть привязка этого аккаунта провайдера — просто вход.
-    link = (
-        db.query(models.SocialAccount)
-        .filter(
-            models.SocialAccount.provider == payload.provider,
-            models.SocialAccount.provider_user_id == provider_user_id,
-        )
-        .first()
-    )
-
-    user = None
+def _social_user(db, provider, subject, guest_token, lang):
+    link = db.get(models.SocialAccount, (provider, subject))
     if link:
         user = db.get(models.User, link.user_id)
         if not user:
-            db.delete(link)  # битая ссылка на удалённого пользователя
-            db.commit()
-            link = None
+            raise HTTPException(409, "Account unavailable")
+        user.is_guest = False
+        return user
 
-    # 2) Email от провайдера совпал с существующим аккаунтом — связываем.
-    if user is None and email:
-        by_email = db.query(models.User).filter(models.User.email == email).first()
-        if by_email:
-            user = by_email
-
-    # 3) Новый пользователь: «усыновляем» гостя или создаём запись.
-    if user is None and payload.guest_id:
-        guest = db.query(models.User).filter(models.User.guest_token == payload.guest_id).first()
-        if guest and not guest.password_hash:
-            user = guest
+    # Atomic guest claim. Another login may have already claimed this guest,
+    # including a legacy account that still has is_guest=True.
+    user = None
+    if guest_token:
+        guest = db.query(models.User).filter(
+            models.User.guest_token == guest_token, models.User.is_guest.is_(True),
+            models.User.password_hash.is_(None), models.User.email.is_(None),
+            ~models.User.id.in_(db.query(models.SocialAccount.user_id)),
+        )
+        if guest.update({"is_guest": False}, synchronize_session=False):
+            user = db.query(models.User).filter_by(guest_token=guest_token).one()
     if user is None:
-        user = models.User(guest_token=payload.guest_id or str(uuid.uuid4()), is_guest=True)
+        user = models.User(guest_token=str(uuid.uuid4()), is_guest=False)
         db.add(user)
         db.flush()
+    user.lang = lang
+    db.add(models.SocialAccount(provider=provider, provider_user_id=subject, user_id=user.id))
+    return user
 
-    if email and not user.email:
-        user.email = email
-    # Регистрационный статус отделён от способа входа: провайдер подтвердил
-    # email — аккаунт считается зарегистрированным (isRegistered=true на
-    # фронте). Telegram email не даёт — такой пользователь остаётся «гостём
-    # с соцвходом», НО с серверной сессией: _require_access пускает по
-    # Bearer-токену независимо от гостевого статуса, поэтому профиль,
-    # свайпы и Matches работают без X-Guest-Token.
-    user.is_guest = not bool(user.email)
-    if payload.lang in ("ru", "en"):
-        user.lang = payload.lang
 
-    if not link:
-        db.add(models.SocialAccount(
-            provider=payload.provider,
-            provider_user_id=provider_user_id,
-            user_id=user.id,
-            email=email,
-        ))
-
+@app.post("/auth/social", response_model=schemas.UserOut)
+def auth_social(payload: schemas.SocialLogin, request: Request, response: Response,
+                db: Session = Depends(get_db)):
+    subject = social_auth.verify(payload, request.cookies.get(social_auth.COOKIE))
+    response.delete_cookie(social_auth.COOKIE, path="/auth/social")
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        user = _social_user(db, payload.provider, subject, _guest_token(request), payload.lang)
+        db.flush()
+    except IntegrityError:
+        # The composite primary key serializes simultaneous first logins.
+        # Roll back the losing user insert/guest claim and reuse the winner.
+        db.rollback()
+        link = db.get(models.SocialAccount, (payload.provider, subject))
+        if not link:
+            raise HTTPException(409, "Please retry sign-in") from None
+        user = db.get(models.User, link.user_id)
     token = _issue_session(db, user.id)
     db.commit()
-    db.refresh(user)
     return _user_out(user, session_token=token)
 
 

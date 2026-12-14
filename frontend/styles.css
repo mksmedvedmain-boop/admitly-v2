@@ -7527,15 +7527,29 @@ html[data-theme="dark"] .lp-cta-box .lp-btn-primary {
    и renderDiscover() в app.js).
    ============================================================ */
 .discover-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 568px);
+  justify-content: center;
+  align-items: start;
+  gap: 24px;
+}
+.discover-main {
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-width: 0;
+  container-type: inline-size;
+}
+@media (min-width: 1080px) {
+  .discover-hero.has-upcoming {
+    grid-template-columns: minmax(0, 568px) minmax(256px, 300px);
+  }
 }
 
 .discover-catalog {
   position: relative;
   z-index: 8;
-  width: min(100%, 530px);
+  width: 100%;
   margin-bottom: 14px;
 }
 .discover-catalog-head {
@@ -7619,25 +7633,18 @@ html[data-theme="dark"] .lp-cta-box .lp-btn-primary {
 .discover-result-copy strong { display: block; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
 .discover-result-copy small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.25; color: var(--ink-soft); }
 .discover-result-arrow { color: var(--ink-soft); font-size: 15px; }
-.discover-upcoming { display: none; }
-
-@media (min-width: 1230px) {
-  .discover-upcoming {
-    display: block;
-    position: absolute;
-    left: calc(100% + 22px);
-    top: 0;
-    width: min(17vw, 240px);
-    padding: 14px 10px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--surface);
-  }
-  .discover-upcoming h2 { color: var(--ink); margin: 0 6px 5px; font-size: 15px; }
-  .discover-upcoming p { color: var(--ink-soft); margin: 0 6px 10px; font-size: 13px; line-height: 1.4; }
-  .discover-upcoming button { width: 100%; font: inherit; }
-  .discover-upcoming button + button { margin-top: 3px; }
+.discover-upcoming {
+  padding: 20px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
 }
+.discover-upcoming h2 { margin: 0 8px 4px; font-size: 18px; }
+.discover-upcoming p { margin: 0 8px 12px; color: var(--ink-soft); font-size: 14px; line-height: 1.45; }
+.discover-upcoming button { width: 100%; font: inherit; padding: 12px 8px; }
+.discover-upcoming .discover-result-copy strong { font-size: 15px; }
+.discover-upcoming .discover-result-copy small { font-size: 13px; }
+.discover-upcoming .discover-mini-photo { height: 46px; }
 
 /* В тёмной теме общий --bg (почти чёрный) на весь экран Discover ощущается
    слишком тяжёлым — фото карточек на нём выглядят как в яме. Смягчаем фон
@@ -7753,22 +7760,6 @@ html[data-theme="dark"] .content:has(.discover-hero) {
 .hero-card-photo {
   position: absolute;
   inset: 0;
-}
-
-.hero-card-scrim {
-  position: absolute;
-  inset: 0;
-  /* Было: тёмный стоп до 32%, полностью прозрачно уже к 62% высоты снизу.
-     На мобильном карточка ниже (440px против 520px), а текстовый блок
-     (имя + локация + плюсы/минусы + статы) — той же высоты, что и на
-     десктопе, поэтому пропорционально занимает БОЛЬШЕ высоты карточки и
-     вылезает выше отметки 62%, где затемнение уже нулевое — там текст
-     оказывается прямо на светлом фото без защиты и становится нечитаемым.
-     Раздвинул стопы (45% / 82%) с запасом на случай длинного контента
-     (quicktake может перенестись на 2 строки) — независимо от точной
-     высоты карточки, весь текстовый блок гарантированно попадает в
-     затемнённую зону. */
-  background: linear-gradient(to top, rgba(10, 10, 8, .92) 0%, rgba(10, 10, 8, .6) 45%, rgba(10, 10, 8, 0) 82%);
 }
 
 .uni-grant {
@@ -10385,7 +10376,14 @@ html[data-theme="dark"] .seg-btn.active { background: var(--brand-surface-2, #1E
 /* Соц-вход */
 .auth-social-col { display: grid; gap: 8px; }
 .auth-social-wide { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--brand-border); background: var(--brand-surface); color: var(--brand-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
-.auth-social-wide:hover { border-color: var(--brand-ink-faint); }
+.auth-social-wide:hover, .auth-social-wide:focus-visible { border-color: var(--brand-ink-faint); }
+.auth-social-wide { min-height: 52px; font-size: 16px; }
+.auth-social-wide svg { width: 24px; height: 24px; flex: none; }
+.auth-social-wide:nth-child(2) svg { background: #e42419; border-radius: 50%; }
+.auth-social-wide:disabled { opacity: .65; cursor: wait; }
+.auth-feedback:empty { display: none; }
+.auth-note, .auth-feedback { margin: 8px 0 16px; font-size: 15px; line-height: 1.5; color: var(--brand-ink); }
+.auth-feedback { font-weight: 600; }
 .asw-ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex-shrink: 0; }
 .asw-ic svg { width: 18px; height: 18px; }
 .asw-yandex { background: #FC3F1D; border-radius: 50%; }
@@ -12500,104 +12498,136 @@ select {
   * { animation-duration: .001ms !important; }
 }
 
-/* ============================================================================
-   Premium — карточки тарифов и правая колонка (из превью)
-   ========================================================================== */
-/* Premium — вариант из превью: карточки тарифов + правая колонка */
-.pv-wrap{--pv-line:#DEE1EC;--pv-line-soft:#EAECF3;--pv-ink:#0B1628;--pv-muted:#4B566B;--pv-muted2:#67718A;--pv-blue:#5B73C4;--pv-blue-line:#C9D2EC;--pv-green:#2F9E6E;--pv-r:14px}
-.pv-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
-.pv-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.pv-plan{background:#fff;border:1px solid #DEE1EC;border-radius:14px;padding:20px 20px 18px;display:flex;flex-direction:column}
-.pv-plan.on{border-color:#C9D2EC;box-shadow:0 12px 30px rgba(74,96,168,.10)}
-.pv-plan h3{font-family:'Unbounded',sans-serif;font-weight:500;font-size:15px;letter-spacing:-.02em;margin:0}
-.pv-price{margin-top:10px;font-family:'Unbounded',sans-serif;font-weight:500;font-size:26px;letter-spacing:-.03em;color:#0B1628}
-.pv-price span{font-family:'Onest',sans-serif;font-size:12.5px;font-weight:400;color:#67718A;letter-spacing:0}
-.pv-list{margin:14px 0 18px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-.pv-list li{display:flex;gap:8px;font-size:12.5px;line-height:1.45;color:#4B566B}
-.pv-list svg{width:14px;height:14px;flex:none;color:#2F9E6E;margin-top:1px}
-.pv-btn{margin-top:auto;width:100%;height:40px;border-radius:10px;border:1px solid transparent;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
-.pv-btn.n{background:#F1F2F7;color:#4B566B;border-color:#E3E5EE}
-.pv-btn.p{background:#5B73C4;color:#fff}
-.pv-btn.p:hover{background:#4A60A8}
-.pv-rail{display:flex;flex-direction:column;gap:12px}
-.pv-card{background:#fff;border:1px solid #DEE1EC;border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(11,22,40,.04)}
-.pv-card h4{font-family:'Unbounded',sans-serif;font-weight:500;font-size:12.5px;letter-spacing:-.01em;margin:0 0 12px}
-.pv-row{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#0B1628;padding:7px 0;border-top:1px solid #EAECF3}
-.pv-row:first-of-type{border-top:0}
-.pv-row i{width:6px;height:6px;border-radius:50%;background:#5B73C4;flex:none}
-.pv-note{margin-top:12px;font-size:11.5px;line-height:1.5;color:#67718A}
-.pv-card h5{font-size:12.5px;font-weight:600;margin:0 0 6px;color:#0B1628}
-.pv-card p{margin:0;font-size:12px;line-height:1.5;color:#4B566B}
-.pv-card a{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;font-weight:600;color:#5B73C4;text-decoration:none}
-.pv-card a svg{width:14px;height:14px}
-@media (max-width:1100px){.pv-grid{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:720px){.pv-plans{grid-template-columns:minmax(0,1fr)}}
-
-/* ============================================================================
-   Premium — слияние макетов: тарифы и правая колонка + рабочий блок расчёта
-   ========================================================================== */
-
-.pm-merged {
-  /* Раньше вся страница Premium была зажата в 980px и прилипала влево —
-     справа оставалась пустая полоса. Теперь блок занимает всю ширину. */
-  max-width: none;
-}
-
-.pm-merged .pg-head { margin-bottom: 16px; }
-
-.pv-main {
+/* Premium */
+.pm-merged { max-width: 1040px; margin-inline: auto; }
+.pm-merged .pg-head { margin-bottom: 24px; }
+.pm-merged .content-title { color: var(--ink); }
+.pm-merged .content-sub { color: var(--ink-soft); }
+html[data-theme="dark"] .nav-premium.active { background: var(--primary-100); color: var(--primary); }
+.pm-merged .content-sub { max-width: 64ch; font-size: 16px; }
+.pv-main { display: grid; gap: 24px; }
+.pv-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.pv-plan {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  padding: clamp(20px, 2vw, 32px);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
-
-/* Карточки тарифов стоят в левой колонке рядом с рабочим блоком расчёта,
-   поэтому у него убираем внешние отступы, которые нужны были на всю ширину. */
-.pv-wrap .pm-insight { margin: 0; }
-.pv-wrap .pm-insight h2 { margin-top: 0; }
-
-.pv-plan .pm-on { margin-top: 14px; }
-
-.pv-plan .pm-actions {
-  margin-top: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.pv-plan.on { border-color: var(--primary); }
+.pv-plan h3 { margin: 0; font-size: 20px; font-weight: 600; }
+.pv-price { margin-top: 8px; font: 700 36px/1.2 var(--font-num); font-variant-numeric: tabular-nums; }
+.pv-price span { font: 400 16px var(--font-body); color: var(--ink-soft); }
+.pv-list { margin: 20px 0 24px; padding: 0; list-style: none; display: grid; gap: 10px; }
+.pv-list li { display: flex; gap: 8px; line-height: 1.45; font-size: 16px; }
+.pv-list svg { width: 18px; height: 18px; flex: none; color: var(--primary-dark); margin-top: 2px; }
+.pv-btn {
+  margin-top: auto;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
-
-.pv-plan .premium-demo-link { margin-top: 10px; }
-.pv-plan .pv-btn.p { margin-top: 14px; }
-.pv-plan .pv-note { margin-top: 10px; }
-
-.pv-plan .pv-btn[disabled] { cursor: default; opacity: .8; }
-
-/* На узких экранах правая колонка уезжает под тарифы — карточки в ряд. */
+.pv-btn:enabled:hover { background: var(--primary-dark); }
+.pv-btn:disabled { cursor: default; background: var(--surface-2); color: var(--ink-soft); }
+.pv-current { margin: auto 0 0; color: var(--ink-soft); font-weight: 600; }
+.pv-note { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.pv-main .pm-insight { margin: 0; }
+.pv-plan .pm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pv-plan .premium-demo-link { margin-top: 12px; }
 @media (max-width: 760px) {
-  .pv-rail { flex-direction: row; flex-wrap: wrap; }
-  .pv-rail .pv-card { flex: 1 1 220px; }
+  .pv-plan.on { order: -1; }
 }
 
-/* ============================================================================
-   Подбор: композиция «карточка + колонка “Дальше в подборке”» по центру
-   Раньше центрировалась только карточка, а панель висела справа — весь блок
-   уезжал вправо, слева оставалась пустая полоса. Теперь колода и панель
-   смещаются вместе на половину ширины панели и стоят по центру страницы.
-   ========================================================================== */
-
-@media (min-width: 1230px) {
-  /* Сдвигается весь блок подбора целиком — поиск, карточка, кнопки и панель
-     «Дальше в подборке». Так карточка остаётся ровно на одной оси с поиском,
-     а справа её уравновешивает панель: композиция стоит по центру страницы. */
-  /* Сдвиг нужен только когда справа реально есть колонка «Дальше в подборке».
-     Без неё (пустая подборка, загрузка, ошибка) колонка должна стоять ровно
-     по центру — иначе весь экран уезжал влево. */
-  .discover-hero.has-upcoming {
-    position: relative;
-    left: calc(-0.5 * (min(17vw, 240px) + 22px));
-  }
+/* Discover */
+.discover-main :is(.discover-catalog, .hero-stage, .hero-topbar) { width: 100%; max-width: none; }
+.discover-main .hero-card-stack:has(.hero-card:not(.skeleton-card)) { min-height: 0; }
+.hero-card:not(.skeleton-card) {
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y;
+  background: #182337;
+}
+.hero-card:not(.skeleton-card):last-child { position: relative; }
+.hero-card:not(.skeleton-card) .hero-card-photo {
+  position: relative;
+  flex: 1 0 auto;
+  height: clamp(144px, 44cqi, 248px);
+}
+.hero-card:not(.skeleton-card) .hero-card-content {
+  position: relative;
+  padding: 20px 24px;
+  overflow-wrap: anywhere;
+}
+.hero-card-content h3 { font-size: clamp(22px, 5cqi, 28px); line-height: 1.2; text-wrap: balance; }
+.hero-card-content .hero-card-loc { margin: 4px 0 0; color: #d3ddeb; font-size: 14px; }
+.hero-card-content .hero-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 14px 0;
+  margin: 16px 0;
+  border-block: 1px solid #39465b;
+}
+.hero-card-content .hero-stat-row .hero-stat .v { color: #fff; font-size: 19px; white-space: normal; }
+.hero-card-content .hero-stat-row .hero-stat:first-child .v { color: #adc5ff; }
+.hero-card-content .hero-stat-row .hero-stat .l {
+  color: #c4cfdf;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 13px;
+}
+.hero-card-content .hero-card-points { margin: 0; font-size: 14px; }
+.hero-card-content .hero-card-points li span { color: #e0e6f0; }
+.hero-card-content .uni-grant { padding: 0; background: transparent; font-size: 13px; }
+@container (max-width: 480px) {
+  .hero-card:not(.skeleton-card) .hero-card-content { padding: 16px; }
+  .hero-card-content .hero-stat-row { grid-template-columns: 1fr 1fr; gap: 8px 0; margin: 12px 0; padding: 12px 0; }
+  .hero-stat-row .hero-stat:nth-child(odd) { padding-left: 0; border: 0; }
 }
 
+@media (max-width: 760px), (max-height: 820px) {
+  .discover-main { display: grid; grid-template-columns: minmax(0, 1fr) 48px; column-gap: 8px; }
+  .discover-main > * { grid-column: 1 / -1; min-width: 0; }
+  .discover-main .discover-catalog { grid-area: 1 / 1; margin: 0; }
+  .discover-main .hero-topbar { grid-area: 1 / 2; align-self: end; }
+  .hero-topbar .hero-progress { display: none; }
+  .hero-topbar .hero-icon-btn { width: 48px; height: 48px; border-radius: 12px; }
+  .discover-main .hero-subtitle, .discover-main .catalog-fresh { justify-self: center; color: var(--ink-soft); }
+  .discover-main .hero-card:not(.skeleton-card) .hero-card-photo { height: clamp(128px, 38cqi, 184px); }
+  .discover-main .hero-actions { margin-top: 12px; justify-self: center; }
+}
+@media (max-width: 380px) {
+  .discover-search-box { padding: 0 8px; gap: 4px; }
+  .discover-search-box > svg { display: none; }
+}
+
+/* Пять этапов анкеты */
+.ob-brand-mid { margin-top: clamp(32px, 6vh, 68px); }
+.ob-brand-sub, .ob-step-label, .ob-sub { font-size: 16px; }
+.ob-steps { margin-top: 28px; gap: 4px; }
+.ob-step-dot { width: 34px; height: 34px; font: 700 16px var(--font-num); font-variant-numeric: tabular-nums; }
+.ob-step-dot svg { width: 16px; height: 16px; }
+.ob-step-row.done .ob-step-dot { background: var(--primary-100); color: var(--primary-dark); border-color: transparent; }
+.ob-step-row.done .ob-step-dot svg { stroke: currentColor; }
+.ob-step-row.current .ob-step-dot { background: var(--primary); color: var(--on-primary); }
+.ob-step-row.current .ob-step-label { color: var(--ink); font-weight: 700; }
+.ob-brand-fact p { font-size: 14px; }
+.ob-form-panel .field > label { font-size: 16px; }
+.ob-form-panel .field-hint { font-size: 14px; }
+.ob-finished .kv-grid { gap: 24px 32px; }
+.ob-finished .kv .k { color: var(--ink-soft); font-size: 14px; text-transform: none; letter-spacing: normal; }
+.ob-finished .kv .v { font: 600 clamp(18px, 1.6vw, 23px)/1.3 var(--font-body); overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .ob-finished .kv-grid { grid-template-columns: 1fr; gap: 16px; }
+}
 
 /* ============================================================================
    Онбординг, шаг «Профиль готов»
@@ -12656,8 +12686,9 @@ select {
 }
 
 .ob-next-num {
-  font-family: var(--font-display);
-  font-size: 12px;
+  font-family: var(--font-num);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: .04em;
   color: var(--primary);
@@ -12672,7 +12703,7 @@ select {
 
 .ob-next-body b {
   display: block;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
   margin-bottom: 3px;
@@ -12680,7 +12711,7 @@ select {
 
 .ob-next-body p {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--ink-soft);
   max-width: none;
