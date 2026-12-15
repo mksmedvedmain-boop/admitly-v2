@@ -374,9 +374,11 @@ def auth_register(payload: schemas.AuthRegister, db: Session = Depends(get_db)):
         )
 
     if existing and existing.password_hash:
-        # Аккаунт с паролем уже есть — email занят. Ошибка намеренно не
-        # раскрывает, есть ли у аккаунта пароль.
-        raise HTTPException(400, "Этот email уже привязан к другому аккаунту")
+        # Аккаунт с паролем уже есть. 409 (а не 400) — чтобы фронт отличил
+        # «этот email уже зарегистрирован» от ошибок валидации и переключил
+        # человека на вход с уже заполненным email, а не оставил в тупике
+        # на форме регистрации.
+        raise HTTPException(409, "Этот email уже зарегистрирован — войди с паролем")
 
     if guest and guest.password_hash:
         # Гостевая сессия уже привязана к аккаунту с паролем: регистрация с
@@ -622,13 +624,12 @@ def auth_social(payload: schemas.SocialLogin, db: Session = Depends(get_db)):
 
     if email and not user.email:
         user.email = email
-    # Регистрационный статус отделён от способа входа: провайдер подтвердил
-    # email — аккаунт считается зарегистрированным (isRegistered=true на
-    # фронте). Telegram email не даёт — такой пользователь остаётся «гостём
-    # с соцвходом», НО с серверной сессией: _require_access пускает по
-    # Bearer-токену независимо от гостевого статуса, поэтому профиль,
-    # свайпы и Matches работают без X-Guest-Token.
-    user.is_guest = not bool(user.email)
+    # Соцвход — это полноценный аккаунт, даже если провайдер не отдал email
+    # (Telegram его не отдаёт). Раньше Telegram-пользователь навсегда
+    # оставался is_guest=True: сессия работала, но интерфейс показывал
+    # «Гость» и кнопку регистрации. Гостевой статус означает отсутствие
+    # входа, а не отсутствие email у входа через провайдера.
+    user.is_guest = False
     if payload.lang in ("ru", "en"):
         user.lang = payload.lang
 

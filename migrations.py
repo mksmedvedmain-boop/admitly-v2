@@ -118,6 +118,27 @@ def _m6_users_majors(engine: Engine) -> None:
     _add_column(engine, "users", "majors", "JSON")
 
 
+def _m7_social_accounts_are_registered(engine: Engine) -> None:
+    """Пользователи с соцвходом — аккаунты, даже если у них нет email.
+
+    Старый /auth/social выставлял is_guest=True для Telegram (провайдер не
+    отдаёт email), из-за чего интерфейс показывал такого человека гостем.
+    Код уже исправлен, но записи, созданные до обновления, нужно починить:
+    иначе текущая сессия продолжит выглядеть гостевой до повторного входа.
+    """
+    if not _table_exists(engine, "users") or not _table_exists(engine, "social_accounts"):
+        return
+    with engine.connect() as conn:
+        conn.execute(
+            text(
+                "UPDATE users SET is_guest = :is_guest "
+                "WHERE id IN (SELECT user_id FROM social_accounts)"
+            ),
+            {"is_guest": False},
+        )
+        conn.commit()
+
+
 MIGRATIONS = [
     (1, "users: password_hash/home_country/native_lang", _m1_users_profile_columns),
     (2, "swipes: уникальность пары user+university", _m2_swipes_unique),
@@ -125,6 +146,7 @@ MIGRATIONS = [
     (4, "entitlements: stripe_customer_id/subscription_id", _m4_entitlements_stripe),
     (5, "universities: данные для серверного скоринга", _m5_universities_scoring_data),
     (6, "users: majors (мультивыбор)", _m6_users_majors),
+    (7, "social_accounts: соцвход — это аккаунт", _m7_social_accounts_are_registered),
 ]
 
 
