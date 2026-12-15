@@ -588,6 +588,9 @@ def auth_register_start(payload: schemas.RegisterStart, db: Session = Depends(ge
         mailer.send(email, subject, text, html)
     except mailer.MailError as e:
         logger.warning("verification email failed for %s: %s", email, e)
+        # Письмо не ушло — не держим человека в кулдауне, пусть сразу повторит.
+        row.created_at = datetime.utcnow() - timedelta(seconds=CODE_RESEND_COOLDOWN)
+        db.commit()
         raise HTTPException(502, "Не удалось отправить письмо. Проверь адрес и попробуй ещё раз")
     _code_sends[_client_ip(request)].append(time.monotonic())
 
@@ -698,6 +701,8 @@ def auth_register_resend(payload: schemas.RegisterResend, db: Session = Depends(
         mailer.send(email, subject, text, html)
     except mailer.MailError as e:
         logger.warning("resend verification email failed for %s: %s", email, e)
+        row.created_at = datetime.utcnow() - timedelta(seconds=CODE_RESEND_COOLDOWN)
+        db.commit()
         raise HTTPException(502, "Не удалось отправить письмо. Попробуй ещё раз")
     _code_sends[_client_ip(request)].append(time.monotonic())
     return {"ok": True, "resendAfter": CODE_RESEND_COOLDOWN}
