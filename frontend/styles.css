@@ -13383,3 +13383,8 @@ html[data-theme="dark"] .lp-hero-beta-pill {
   .app-filter b { margin-left: auto; }
   .app-filter:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* Email в футере: не рвём адрес перед «@» и внутри домена — перенос
+   допустим только по точкам в левой части, поэтому запрещаем перенос
+   внутри ссылки и оставляем её читаемой на узких экранах. */
+.lp-footer-col a.lp-footer-mail { white-space: nowrap; }

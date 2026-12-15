@@ -856,7 +856,7 @@ const STRINGS = {
 
     auth_login_title: "Log in to Admitly", auth_login_sub: "Your profile, likes and shortlist live in your account — pick up on any device.",
     auth_register_title: "Create your account", auth_register_sub: "Keep your progress tied to you so it isn't lost if you switch devices.",
-    auth_email_ph: "you@example.com", auth_password_ph: "Password",
+    auth_email_ph: "you@example.com", auth_password_ph: "Password", auth_or: "or",
     auth_submit_login: "Log in", auth_submit_register: "Create account", auth_submitting: "One sec…",
     auth_no_account: "No account yet?", auth_to_register: "Sign up",
     auth_have_account: "Already have an account?", auth_to_login: "Log in",
@@ -1988,6 +1988,7 @@ function animatedTextHTML(text) {
   return `<span class="lp-anim-text" data-total="${idx}">${wordsHtml}</span>`;
 }
 
+let __skyGradientSeq = 0;
 function cardScene(u) {
   const base = SKY_BY_CLIMATE[u.climate] || SKY_BY_CLIMATE.Moderate;
   const rnd = seededRand(u.id * 97 + 13);
@@ -2042,9 +2043,13 @@ function cardScene(u) {
       <rect x="150" y="140" width="70" height="50" fill="rgba(255,255,255,0.28)"/>
       <polygon points="150,140 185,110 220,140" fill="rgba(255,255,255,0.28)"/>`;
   }
+  // id градиента должен быть уникальным в документе: один и тот же вуз
+  // рендерится несколько раз (хиро, лента, карточки), и повторяющиеся id
+  // ломали адресацию url(#...) и валидность HTML.
+  const skyGradientId = `sky${++__skyGradientSeq}`;
   return `<svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
-    <defs><linearGradient id="sky${u.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${sky[0]}"/><stop offset="100%" stop-color="${sky[1]}"/></linearGradient></defs>
-    <rect width="400" height="210" fill="url(#sky${u.id})"/>
+    <defs><linearGradient id="${skyGradientId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${sky[0]}"/><stop offset="100%" stop-color="${sky[1]}"/></linearGradient></defs>
+    <rect width="400" height="210" fill="url(#${skyGradientId})"/>
     ${shapes}
   </svg>`;
 }
@@ -2457,6 +2462,12 @@ function setLandingLang(lang) {
   animateLangSwitches(lang);
   setTimeout(() => {
     state.lang = lang;
+    // html lang должен соответствовать языку интерфейса — от него зависят
+    // переносы, проверка орфографии и чтение скринридером (как в setLang).
+    document.documentElement.lang = lang;
+    // Язык лендинга запоминаем в гостевой сессии: иначе после F5
+    // интерфейс молча возвращался к русскому.
+    saveGuestSession();
     renderLanding();
   }, 300);
 }
@@ -3429,7 +3440,7 @@ function renderLanding() {
           <div class="lp-footer-col">
             <h5>${t('footer_contact_title')}</h5>
             <p class="lp-footer-contact-note">${t('footer_contact')}</p>
-            <a href="mailto:vanya.medvedev.11.00@mail.ru">${'vanya.medvedev.11.00@mail.ru'.replace(/@/g, '<wbr>@').replace(/\./g, '.<wbr>')}</a>
+            <a class="lp-footer-mail" href="mailto:vanya.medvedev.11.00@mail.ru">vanya.medvedev.11.00@mail.ru</a>
           </div>
         </div>
         <div class="lp-footer-bottom">
@@ -3879,7 +3890,15 @@ function updateLpMobileCtaBar() {
     const r = ctas.getBoundingClientRect();
     pastHero = r.bottom < 72;
   }
-  const show = mobile && !landingHidden && !loginOpen && !menuOpen && pastHero;
+  // Когда в кадре финальная CTA-секция со своей кнопкой, липкая панель
+  // создаёт вторую такую же кнопку на экране — прячем её.
+  let ctaSectionVisible = false;
+  const ctaSection = landing ? landing.querySelector('.lp-cta-section') : null;
+  if (ctaSection) {
+    const r = ctaSection.getBoundingClientRect();
+    ctaSectionVisible = r.top < window.innerHeight && r.bottom > 0;
+  }
+  const show = mobile && !landingHidden && !loginOpen && !menuOpen && pastHero && !ctaSectionVisible;
   bar.classList.toggle('is-visible', show);
   bar.setAttribute('aria-hidden', show ? 'false' : 'true');
   // одного aria-hidden мало: кнопка внутри остаётся достижимой по Tab и
