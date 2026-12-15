@@ -430,7 +430,7 @@ const STRINGS = {
     tab_tracker: "Мои заявки", tab_roadmap: "План по датам",
     tracker_title: "Заявки", roadmap_title: "Заявки",
     nav_discover: "Подбор", nav_matches: "Понравившиеся", nav_tracker: "Заявки", nav_dna: "ДНК-профиль", nav_account: "Профиль", account_sub: "Профиль, язык и тема оформления.",
-    guest_line: id => `Гость · ${id}`, account_line: e => `Аккаунт: ${e}`,
+    guest_line: id => `Гость · ${id}`, account_line: e => e ? `Аккаунт: ${e}` : 'Аккаунт Admitly',
     restart: "↺ Пройти профиль заново",
     restart_confirm: "Сбросить профиль и начать заново? Гостевая сессия и список понравившихся будут удалены.",
     discover_title: "Подбор",
@@ -562,6 +562,7 @@ const STRINGS = {
     auth_logout_btn: "Выйти",
     auth_legal: "Продолжая, ты принимаешь", auth_legal_terms: "оферту", auth_legal_and: "и", auth_legal_privacy: "политику персональных данных",
     auth_error_generic: "Не получилось. Проверь почту и пароль и попробуй ещё раз.",
+    auth_email_exists: "Этот email уже зарегистрирован — введи пароль, чтобы войти.",
     auth_error_network: "Сервер недоступен. Попробуй ещё раз через минуту.",
     auth_session_expired: "Сессия истекла — войди через кнопку в шапке или продолжи как гость.",
     auth_or: "или", auth_social_soon: "Вход через {provider} ещё не подключён — нужен ключ приложения. Пока можно войти по почте.", auth_social_fail: "Не получилось войти. Попробуй ещё раз или войди по почте.", auth_social_ok: "Вход через {provider} выполнен",
@@ -731,7 +732,7 @@ const STRINGS = {
     tab_tracker: "My applications", tab_roadmap: "Plan by date",
     tracker_title: "Applications", roadmap_title: "Applications",
     nav_discover: "Discover", nav_matches: "Matches", nav_tracker: "Application Tracker", nav_dna: "University DNA", nav_account: "Account", account_sub: "Your profile, language, and theme — same as the sidebar on desktop.",
-    guest_line: id => `Guest · ${id}`, account_line: e => `Account: ${e}`,
+    guest_line: id => `Guest · ${id}`, account_line: e => e ? `Account: ${e}` : 'Admitly account',
     restart: "↺ Redo profile",
     restart_confirm: "Reset your profile and start over? Your guest session and Matches list will be deleted.",
     discover_title: "Discover",
@@ -863,6 +864,7 @@ const STRINGS = {
     auth_logout_btn: "Log out",
     auth_legal: "By continuing you agree to the", auth_legal_terms: "terms", auth_legal_and: "and", auth_legal_privacy: "privacy policy",
     auth_error_generic: "That didn't work. Check your email and password and try again.",
+    auth_email_exists: "This email is already registered — enter your password to log in.",
     auth_error_network: "Server's unreachable. Try again in a minute.",
     auth_session_expired: "Session expired — use the login button in the header or continue as a guest.",
     hero_title: "Find a university that actually fits you.",
@@ -1234,7 +1236,9 @@ async function authRequest(path, body) {
   try { data = await res.json(); } catch (e) { /* пустое тело — ок для некоторых ошибок */ }
   if (!res.ok) {
     const msg = (data && (data.detail || data.message || data.error)) || t('auth_error_generic');
-    throw new Error(typeof msg === 'string' ? msg : t('auth_error_generic'));
+    const err = new Error(typeof msg === 'string' ? msg : t('auth_error_generic'));
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -2760,6 +2764,13 @@ async function submitAuthForm(e) {
     state.guestId = user.guestId || state.guestId;
     await loadSessionForUser(user.id);
   } catch (err) {
+    // Email уже зарегистрирован: не оставляем человека в тупике на форме
+    // регистрации, а переключаем на вход и подставляем этот же email.
+    if (authState.mode === 'register' && err.status === 409) {
+      authState = { mode: 'login', submitting: false, error: t('auth_email_exists'), prefillEmail: email };
+      renderLoginScreen();
+      return;
+    }
     authState.submitting = false;
     authState.error = err.message || t('auth_error_generic');
     renderLoginScreen();
@@ -5133,7 +5144,9 @@ async function submitAccountRegister(e) {
     accountAuthState.submitting = false;
   } catch (err) {
     accountAuthState.submitting = false;
-    accountAuthState.error = err.message || t('auth_error_generic');
+    accountAuthState.error = err.status === 409
+      ? t('auth_email_exists')
+      : (err.message || t('auth_error_generic'));
     renderAccount();
   }
 }
