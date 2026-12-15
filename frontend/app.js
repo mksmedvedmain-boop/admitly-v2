@@ -1377,18 +1377,6 @@ function costInfo(u, p) {
 function chanceLabel(r) {
   return isRu() ? ({ Reach: 'Сложно', Target: 'Реально', Likely: 'Высокий' })[r] || '—' : ({ Reach: 'Reach', Target: 'Target', Likely: 'Likely' })[r] || r;
 }
-/* Свежесть каталога: дата последнего изменения данных (mtime
-   backend/data/universities.json) пробрасывается генератором unidata.js
-   константой CATALOG_UPDATED. Честный бейдж «Каталог обновлён: …»:
-   это дата изменения данных, а не дата ручной сверки цен. */
-function catalogUpdatedLabel() {
-  if (typeof CATALOG_UPDATED === 'undefined' || !CATALOG_UPDATED) return '';
-  const d = new Date(CATALOG_UPDATED + 'T12:00:00');
-  if (isNaN(d)) return '';
-  return isRu()
-    ? 'Каталог обновлён: ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
-    : 'Catalog updated: ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
 /* ---- Новый Match Score ----
    Направление 35 · стоимость 25 · шансы 15 · исследования 10 · город/климат/размер 15.
    Если предпочтения по городу/размеру не заданы, их вес делится между направлением и стоимостью. */
@@ -6998,7 +6986,7 @@ function renderUniversityDetail() {
         ${c.intlLimited ? `<div class="aid-note">${ICONS.graduation}<span>${ru ? 'Важно: эта помощь — только для граждан страны вуза (или сильно урезана для иностранцев). В твоём расчёте она почти не учитывается, и в подборе вуз не получает за неё баллов.' : 'Important: this aid is for domestic students only (or heavily limited for internationals). Your estimate barely counts it, and matching gives no credit for it.'}</span></div>` : ''}
         ${c.domestic && u.country === 'Russia' ? `<div class="aid-note">${ICONS.graduation}<span>${ru ? 'Для граждан РФ есть бюджетные места: обучение бесплатно, если хватает баллов ЕГЭ. Расчёт выше это учитывает.' : 'Russian citizens can get tuition-free state-funded places with a high enough EGE score. The estimate above includes this.'}</span></div>` : ''}
         ${d ? `<div class="aid-note">${ICONS.graduation}<span>${typoDash(L2(d.aidNote))}</span></div>` : ''}
-        <p class="fine-print">${typoDash(ru ? 'Суммы ориентировочные на 2025–26 учебный год, переведены в доллары. Точные цифры и сроки подачи на помощь — на сайте вуза' : 'Approximate 2025–26 figures in USD. Check exact numbers and aid deadlines on the university website')}${uniSite(u) ? `: <a href="${uniSite(u)}" target="_blank" rel="noopener noreferrer">${uniSite(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')}</a>` : ''}.${catalogUpdatedLabel() ? ' ' + catalogUpdatedLabel() + '.' : ''}</p>
+        <p class="fine-print">${typoDash(ru ? 'Суммы ориентировочные на 2025–26 учебный год, переведены в доллары. Точные цифры и сроки подачи на помощь — на сайте вуза' : 'Approximate 2025–26 figures in USD. Check exact numbers and aid deadlines on the university website')}${uniSite(u) ? `: <a href="${uniSite(u)}" target="_blank" rel="noopener noreferrer">${uniSite(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')}</a>` : ''}.</p>
       </div>`;
   } else {
     tabContent = whyTabHtml(u, p);
