@@ -77,6 +77,10 @@ def _send_resend(to: str, subject: str, text: str, html: str) -> None:
         headers={
             "Authorization": f"Bearer {_env('RESEND_API_KEY')}",
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            # Resend стоит за Cloudflare: без явного User-Agent запрос с
+            # дефолтным «Python-urllib/x.y» отбивается ошибкой 1010.
+            "User-Agent": "Admitly/1.0 (+https://admitly-v2.onrender.com)",
         },
     )
     try:
