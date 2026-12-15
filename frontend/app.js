@@ -3395,7 +3395,6 @@ function renderLanding() {
             <p>${c.body}</p>
           </article>`).join('')}
         </div>
-        <p class="lp-roadmap-note"><span></span>${state.lang === 'en' ? 'Updates ship gradually — progress is visible right in the beta.' : 'Обновления выходят постепенно — прогресс виден прямо в бете.'}</p>
         </div>
       </div>
     </section>
