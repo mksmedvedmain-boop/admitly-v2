@@ -11,6 +11,25 @@
   font-display: swap;
   unicode-range: U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
 }
+@font-face {
+  font-family: Unbounded;
+  src: url(assets/unbounded-latin.woff2) format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Unbounded;
+  src: url(assets/unbounded-cyrillic.woff2) format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url(assets/space-grotesk-latin.woff2) format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
 
 :root {
   /* ===== Глобальная палитра — тёплый крем + лайм (как на лендинге) =====
@@ -53,10 +72,14 @@
   --shadow-soft: 0 1px 3px rgba(11, 22, 40, 0.08);
   --font-display: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-title: var(--font-display);
-  --font-num: var(--font-display);
+  /* Как в оригинальном Admitly: заголовки — Unbounded (широкий дисплейный
+     шрифт, поэтому кегли в hero и секциях меньше, чем были у Onest), цифры —
+     Space Grotesk, текст — Onest. В v2 эти токены были приравнены к Onest,
+     из-за чего заголовки выглядели «плоско» и отличались от оригинала. */
+  --font-title: 'Unbounded', var(--font-display);
+  --font-num: 'Space Grotesk', var(--font-display);
   --font-mono: var(--font-body);
-  --font-heavy: var(--font-display);
+  --font-heavy: 'Unbounded', var(--font-display);
   /* ===== --brand-* — лендинг + свайпы (Discover) =====
      Тёплый крем вместо белого; --brand-primary-* сейчас равны
      --primary-* выше (тот же приглушённый оливковый лайм), чтобы
@@ -12553,7 +12576,7 @@ select {
    Premium — карточки тарифов и правая колонка (из превью)
    ========================================================================== */
 /* Premium — вариант из превью: карточки тарифов + правая колонка */
-.pv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,27%);gap:16px;align-items:start}
+.pv-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .pv-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pv-plan{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 20px 18px;display:flex;flex-direction:column}
 .pv-plan.on{border-color:var(--primary);box-shadow:0 12px 30px rgba(74,96,168,.10)}
@@ -12981,3 +13004,371 @@ html[data-theme="dark"] #onboarding .ob-brand-fact,
     animation: none; opacity: 1; transform: none;
   }
 }
+
+/* ============================================================
+   BETA / ROADMAP — аккуратные дополнения к существующему стилю
+   (те же токены --brand-*, тот же ритм секций; ничего не перекрашиваем)
+   ============================================================ */
+
+/* Бейдж Beta рядом с логотипом в шапке лендинга */
+.hd-beta {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+  background: var(--brand-primary-100);
+  border: 1px solid var(--brand-primary-200);
+  padding: 2px 6px;
+  border-radius: 5px;
+  line-height: 1.3;
+  margin-left: 2px;
+  transform: translateY(-1px);
+}
+
+/* Бейдж Beta у логотипа в сайдбаре приложения */
+.sb-beta-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--primary);
+  background: var(--primary-100);
+  border: 1px solid var(--primary-200);
+  padding: 1px 5px;
+  border-radius: 5px;
+  line-height: 1.4;
+}
+
+/* Строка статуса беты в хиро: первая строка левой колонки */
+.lp-hero-beta {
+  grid-area: beta;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 7px 13px 7px 9px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--brand-primary-100);
+  border: 1px solid var(--brand-primary-200);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--brand-ink-soft);
+}
+.lp-hero-beta b {
+  font-weight: 700;
+  color: var(--brand-ink);
+  letter-spacing: -.01em;
+}
+.lp-hero-beta-ico {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  background: var(--brand-surface);
+  color: var(--brand-primary);
+}
+.lp-hero-beta-ico svg { width: 13px; height: 13px; }
+.lp-hero-beta-pill {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: #15683F;
+  background: #E4F4EA;
+  border: 1px solid #C9E8D6;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+html[data-theme="dark"] .lp-hero-beta-pill {
+  color: #A9E3C3;
+  background: rgba(46, 158, 107, .16);
+  border-color: rgba(46, 158, 107, .34);
+}
+.lp-hero-beta-txt { color: var(--brand-ink-soft); }
+
+/* Секция «Что мы сейчас разрабатываем» */
+.lp-roadmap { padding: 60px 0 80px; }
+/* Панель как у финального CTA (.lp-cta-box): на тёмном «морском» фоне
+   секция получает светлую подложку — иначе тёмный заголовок не читался. */
+.lp-roadmap-box {
+  position: relative;
+  background: var(--brand-surface);
+  border: 1px solid var(--brand-border);
+  border-radius: 24px;
+  padding: 44px 40px 38px;
+  box-shadow: var(--brand-shadow-card);
+}
+.lp-roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 30px;
+}
+.lp-roadmap-card {
+  background: var(--brand-surface-2);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-lg);
+  padding: 22px 22px 24px;
+  box-shadow: var(--brand-shadow-card);
+  transition: border-color .18s ease, transform .18s ease;
+}
+.lp-roadmap-card:hover {
+  border-color: var(--brand-primary-200);
+  transform: translateY(-2px);
+}
+.lp-roadmap-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--brand-primary-100);
+  color: var(--brand-primary);
+  margin-bottom: 14px;
+}
+.lp-roadmap-ico svg { width: 19px; height: 19px; }
+.lp-roadmap-card h3 {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  color: var(--brand-ink);
+  margin: 0 0 6px;
+}
+.lp-roadmap-card p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--brand-ink-soft);
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .lp-roadmap { padding: 44px 0 60px; }
+  .lp-roadmap-box { padding: 30px 20px 26px; border-radius: 18px; }
+  .lp-roadmap-grid { grid-template-columns: 1fr; margin-top: 26px; }
+  .lp-hero-beta { border-radius: 14px; }
+}
+
+/* Premium: статус «скоро после беты» без призыва к оплате */
+.pv-plan h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pv-soon-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-style: normal;
+  color: #8A6A34;
+  background: #F6EEDC;
+  border: 1px solid #EADFC8;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.pv-price-note {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #8A6A34;
+  margin-top: 2px;
+}
+.pv-soon {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.pv-soon b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pv-soon span {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+.pm-lock-soon {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  text-align: center;
+  max-width: 260px;
+  line-height: 1.4;
+}
+
+/* Внутри светлой панели роадмапа подзаголовок должен быть обычным
+   тёмным текстом: .lp-soft рассчитан на тёмный фон и здесь «плывёт». */
+.lp-roadmap-box .lp-section-body.lp-soft {
+  color: var(--brand-ink-soft);
+  opacity: 1;
+}
+
+/* ============================================================
+   Онбординг: пустое состояние специальностей
+   ============================================================ */
+.major-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 26px 18px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  text-align: center;
+}
+.major-empty-ico {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary-100);
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.major-empty-ico svg { width: 17px; height: 17px; }
+.major-empty b { font-size: 13px; font-weight: 600; color: var(--ink); }
+.major-empty span { font-size: 12px; color: var(--ink-faint); max-width: 34ch; }
+
+/* ============================================================
+   Поддержка — отдельный экран вместо длинного низа профиля
+   ============================================================ */
+.support-screen {
+  max-width: 640px;
+  margin: 6px auto 0;
+}
+.support-screen .support-card { margin: 0; }
+.account-support-btn {
+  margin-bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.content-header .btn-ghost { display: inline-flex; align-items: center; gap: 7px; }
+.content-header .btn-ghost svg { width: 15px; height: 15px; }
+
+/* ============================================================
+   Premium: «Подробнее о Premium» внизу экрана
+   ============================================================ */
+.pm-more {
+  margin-top: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+.pm-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.pm-more summary::-webkit-details-marker { display: none; }
+.pm-more summary svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-faint);
+  transition: transform .2s ease;
+  flex: 0 0 16px;
+}
+.pm-more[open] summary svg { transform: rotate(180deg); }
+.pm-more-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 26px;
+  padding: 2px 20px 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.pm-more-col h3 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 9px;
+}
+.pm-more-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.pm-more-col li {
+  position: relative;
+  padding-left: 15px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.pm-more-col li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.pm-more-col p { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); margin: 0 0 8px; }
+.pm-more-note {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  color: var(--ink-faint) !important;
+}
+@media (max-width: 760px) {
+  .pm-more-body { grid-template-columns: 1fr; gap: 18px; }
+}
+
+/* ============================================================
+   ФИКСЫ МОБИЛЬНОЙ ВЁРСТКИ (ревью фронта на телефоне)
+   ============================================================ */
+@media (max-width: 760px) {
+  /* Нижняя навигация: возвращаем Premium. Раньше он был скрыт на
+     телефоне (display:none), и вкладки Premium в нижней панели не
+     было вообще — попасть на экран можно было только через пилюлю
+     в шапке. Семь пунктов требуют более плотной сетки, иначе
+     подпись «Premium» вылезала за край и последняя вкладка
+     выглядела обрезанной. */
+  .nav-premium { display: flex; }
+  .sidebar { gap: 1px; }
+  .nav-item { padding: 7px 2px 6px; gap: 3px; font-size: 10.5px; letter-spacing: -.01em; }
+  .nav-item span { min-width: 0; white-space: nowrap; }
+  .nav-item svg { width: 21px; height: 21px; }
+
+  /* Шапка «Мои заявки»: счётчик и Premium-пилюля стояли с разным
+     выравниванием (center против flex-start) и разъезжались в кривую
+     строку. Теперь это один ровный ряд под заголовком. */
+  .pg-head { align-items: center; gap: 10px; }
+  .pg-head > div:first-child { flex: 1 0 100%; min-width: 0; }
+  .pg-head .pg-count { margin-left: 0; }
+  .pg-head .pm-pill { align-self: center; }
+
+  /* Фильтры статусов: ровная сетка в две колонки вместо «рваного»
+     переноса, где последний чип оставался один в строке. */
+  .app-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .app-filter { width: 100%; justify-content: flex-start; padding: 6px 12px; font-size: 13px; }
+  .app-filter b { margin-left: auto; }
+  .app-filter:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Email в футере: не рвём адрес перед «@» и внутри домена — перенос
+   допустим только по точкам в левой части, поэтому запрещаем перенос
+   внутри ссылки и оставляем её читаемой на узких экранах. */
+.lp-footer-col a.lp-footer-mail { white-space: nowrap; }

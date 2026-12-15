@@ -173,10 +173,8 @@ const MAJOR_CATEGORIES = [
   {
     key: 'social', label: 'Social Sciences', label_ru: 'Социальные науки', icon: 'compass', majors: [
       { value: 'Psychology', ru: 'Психология' },
-      { value: 'Political Science', ru: 'Политология' },
       { value: 'Sociology', ru: 'Социология' },
       { value: 'International Relations', ru: 'Международные отношения' },
-      { value: 'Public Policy', ru: 'Государственная политика' },
       { value: 'Anthropology', ru: 'Антропология' }
     ]
   },
@@ -203,6 +201,8 @@ const MAJOR_CATEGORIES = [
   },
   {
     key: 'law', label: 'Law & Government', label_ru: 'Право и госуправление', icon: 'scale', majors: [
+      { value: 'Political Science', ru: 'Политология' },
+      { value: 'Public Policy', ru: 'Госуправление' },
       { value: 'Pre-Law', ru: 'Пре-лоу (подготовка к юрфаку)' },
       { value: 'Criminal Justice', ru: 'Уголовное право и юстиция' }
     ]
@@ -856,7 +856,7 @@ const STRINGS = {
 
     auth_login_title: "Log in to Admitly", auth_login_sub: "Your profile, likes and shortlist live in your account — pick up on any device.",
     auth_register_title: "Create your account", auth_register_sub: "Keep your progress tied to you so it isn't lost if you switch devices.",
-    auth_email_ph: "you@example.com", auth_password_ph: "Password",
+    auth_email_ph: "you@example.com", auth_password_ph: "Password", auth_or: "or",
     auth_submit_login: "Log in", auth_submit_register: "Create account", auth_submitting: "One sec…",
     auth_no_account: "No account yet?", auth_to_register: "Sign up",
     auth_have_account: "Already have an account?", auth_to_login: "Log in",
@@ -1377,18 +1377,6 @@ function costInfo(u, p) {
 function chanceLabel(r) {
   return isRu() ? ({ Reach: 'Сложно', Target: 'Реально', Likely: 'Высокий' })[r] || '—' : ({ Reach: 'Reach', Target: 'Target', Likely: 'Likely' })[r] || r;
 }
-/* Свежесть каталога: дата последнего изменения данных (mtime
-   backend/data/universities.json) пробрасывается генератором unidata.js
-   константой CATALOG_UPDATED. Честный бейдж «Каталог обновлён: …»:
-   это дата изменения данных, а не дата ручной сверки цен. */
-function catalogUpdatedLabel() {
-  if (typeof CATALOG_UPDATED === 'undefined' || !CATALOG_UPDATED) return '';
-  const d = new Date(CATALOG_UPDATED + 'T12:00:00');
-  if (isNaN(d)) return '';
-  return isRu()
-    ? 'Каталог обновлён: ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
-    : 'Catalog updated: ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
 /* ---- Новый Match Score ----
    Направление 35 · стоимость 25 · шансы 15 · исследования 10 · город/климат/размер 15.
    Если предпочтения по городу/размеру не заданы, их вес делится между направлением и стоимостью. */
@@ -1572,7 +1560,7 @@ let state = {
   deckLoading: false, // true пока идёт GET /universities — Discover рисует skeleton-карточки вместо пустоты
   discoverPanelOpen: false, // true = открыта выезжающая панель (фильтры/профиль/matches/DNA) поверх hero-карточки
   obStep: 0,
-  obMajorCategory: 'cs',
+  obMajorCategory: null,
   lang: 'ru',
   guestId: null,
   userId: null,
@@ -1586,8 +1574,8 @@ let state = {
       IELTS: { taken: false, score: 7 },
       TOEFL: { taken: false, score: 95 }, DET: { taken: false, score: 120 }, IB: { taken: false, score: 36 }, EGE: { taken: false, score: 250 }
     },
-    major: 'Computer Science',
-    majors: ['Computer Science'],
+    major: null,
+    majors: [],
     degreeLevel: 'bachelor',
     size: [], setting: [], climate: [], research: 3, budget: 40000, needsAid: null,
     continents: [], countries: [],
@@ -1988,6 +1976,7 @@ function animatedTextHTML(text) {
   return `<span class="lp-anim-text" data-total="${idx}">${wordsHtml}</span>`;
 }
 
+let __skyGradientSeq = 0;
 function cardScene(u) {
   const base = SKY_BY_CLIMATE[u.climate] || SKY_BY_CLIMATE.Moderate;
   const rnd = seededRand(u.id * 97 + 13);
@@ -2042,9 +2031,13 @@ function cardScene(u) {
       <rect x="150" y="140" width="70" height="50" fill="rgba(255,255,255,0.28)"/>
       <polygon points="150,140 185,110 220,140" fill="rgba(255,255,255,0.28)"/>`;
   }
+  // id градиента должен быть уникальным в документе: один и тот же вуз
+  // рендерится несколько раз (хиро, лента, карточки), и повторяющиеся id
+  // ломали адресацию url(#...) и валидность HTML.
+  const skyGradientId = `sky${++__skyGradientSeq}`;
   return `<svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
-    <defs><linearGradient id="sky${u.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${sky[0]}"/><stop offset="100%" stop-color="${sky[1]}"/></linearGradient></defs>
-    <rect width="400" height="210" fill="url(#sky${u.id})"/>
+    <defs><linearGradient id="${skyGradientId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${sky[0]}"/><stop offset="100%" stop-color="${sky[1]}"/></linearGradient></defs>
+    <rect width="400" height="210" fill="url(#${skyGradientId})"/>
     ${shapes}
   </svg>`;
 }
@@ -2457,6 +2450,12 @@ function setLandingLang(lang) {
   animateLangSwitches(lang);
   setTimeout(() => {
     state.lang = lang;
+    // html lang должен соответствовать языку интерфейса — от него зависят
+    // переносы, проверка орфографии и чтение скринридером (как в setLang).
+    document.documentElement.lang = lang;
+    // Язык лендинга запоминаем в гостевой сессии: иначе после F5
+    // интерфейс молча возвращался к русскому.
+    saveGuestSession();
     renderLanding();
   }, 300);
 }
@@ -2525,7 +2524,7 @@ function backToLanding() {
   if (state.profileBeforeEdit) {
     state.profile = state.profileBeforeEdit;
     state.profileBeforeEdit = null;
-    state.obMajorCategory = findMajorCategory(state.profile.major);
+    state.obMajorCategory = state.profile.major ? findMajorCategory(state.profile.major) : null;
     document.getElementById('onboarding').classList.add('hidden');
     document.getElementById('mainapp').classList.remove('hidden');
     go(state.profileEditFrom || 'discover');
@@ -3380,6 +3379,25 @@ function renderLanding() {
       </div>
     </section>
 
+    <section class="lp-section lp-roadmap" id="lp-roadmap">
+      <div class="lp-container">
+        <div class="lp-roadmap-box">
+        <div class="lp-section-head center">
+          <h2 class="lp-section-title lp-soft">${state.lang === 'en' ? 'What we are building now' : 'Что мы сейчас разрабатываем'}</h2>
+          <p class="lp-section-body lp-soft" style="transition-delay:.2s">${state.lang === 'en' ? 'Real plans for the near future — no promises years ahead.' : 'Реальные планы на ближайшее время — без обещаний на годы вперёд.'}</p>
+        </div>
+        <div class="lp-roadmap-grid">
+          ${landingRoadmapCards().map((c, i) => `
+          <article class="lp-roadmap-card reveal" style="transition-delay:${(i * 0.08).toFixed(2)}s">
+            <span class="lp-roadmap-ico" aria-hidden="true">${c.ico}</span>
+            <h3>${c.title}</h3>
+            <p>${c.body}</p>
+          </article>`).join('')}
+        </div>
+        </div>
+      </div>
+    </section>
+
     <section class="lp-cta-section">
       <div class="lp-container">
         <div class="lp-cta-box reveal">
@@ -3409,7 +3427,7 @@ function renderLanding() {
           <div class="lp-footer-col">
             <h5>${t('footer_contact_title')}</h5>
             <p class="lp-footer-contact-note">${t('footer_contact')}</p>
-            <a href="mailto:vanya.medvedev.11.00@mail.ru">${'vanya.medvedev.11.00@mail.ru'.replace(/@/g, '<wbr>@').replace(/\./g, '.<wbr>')}</a>
+            <a class="lp-footer-mail" href="mailto:vanya.medvedev.11.00@mail.ru">vanya.medvedev.11.00@mail.ru</a>
           </div>
         </div>
         <div class="lp-footer-bottom">
@@ -3465,6 +3483,30 @@ function initLpCountUp() {
 
 /* Секция «Как это работает» — слайды 01–04 (pinned-стек),
    см. renderLanding и landingFeatureCards. */
+
+/* Секция «Что мы сейчас разрабатываем» — короткий честный роадмап
+   на лендинге: три направления, которые реально в работе (совпадение,
+   база вузов, дедлайны). Без дат «когда-нибудь» и без обещаний. */
+function landingRoadmapCards() {
+  const ru = state.lang === 'ru';
+  return [
+    {
+      ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5 9 12l3.5 3.5L20 7.5"/><path d="M15 7.5h5v5"/></svg>',
+      title: ru ? 'Улучшаем Match Score' : 'Improving Match Score',
+      body: ru ? 'Уточняем алгоритм совпадения по интересам, целям и уровню подготовки.' : 'Refining how we match your interests, goals and academic level.'
+    },
+    {
+      ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5Z"/><path d="M6 10.5V15c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M21 8v5"/></svg>',
+      title: ru ? 'Расширяем базу вузов' : 'Expanding the university database',
+      body: ru ? 'Добавляем университеты и программы, проверяем требования приёма.' : 'Adding universities and programs, verifying admission requirements.'
+    },
+    {
+      ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9.5 15 1.8 1.8 3.4-3.4"/></svg>',
+      title: ru ? 'Календарь дедлайнов' : 'Deadlines calendar',
+      body: ru ? 'Собираем сроки подачи и документы по выбранным вузам в одном месте.' : 'Collecting deadlines and documents for your shortlist in one place.'
+    }
+  ];
+}
 
 /* Четыре карточки фич из #lp-how, переиспользующие реальные компоненты
    продукта (tracker-card/roadmap/dna-card/match-list-row) со статичными
@@ -3835,7 +3877,15 @@ function updateLpMobileCtaBar() {
     const r = ctas.getBoundingClientRect();
     pastHero = r.bottom < 72;
   }
-  const show = mobile && !landingHidden && !loginOpen && !menuOpen && pastHero;
+  // Когда в кадре финальная CTA-секция со своей кнопкой, липкая панель
+  // создаёт вторую такую же кнопку на экране — прячем её.
+  let ctaSectionVisible = false;
+  const ctaSection = landing ? landing.querySelector('.lp-cta-section') : null;
+  if (ctaSection) {
+    const r = ctaSection.getBoundingClientRect();
+    ctaSectionVisible = r.top < window.innerHeight && r.bottom > 0;
+  }
+  const show = mobile && !landingHidden && !loginOpen && !menuOpen && pastHero && !ctaSectionVisible;
   bar.classList.toggle('is-visible', show);
   bar.setAttribute('aria-hidden', show ? 'false' : 'true');
   // одного aria-hidden мало: кнопка внутри остаётся достижимой по Tab и
@@ -4077,6 +4127,7 @@ function renderOnboarding() {
   let navHtml = '';
 
   if (s === 0) {
+    const activeMajorCategory = MAJOR_CATEGORIES.find(c => c.key === state.obMajorCategory) || null;
     inner += `
       <div class="ob-card-heading">
       <p class="ob-eyebrow">${t('step_of', 1)}</p>
@@ -4122,19 +4173,24 @@ function renderOnboarding() {
             </button>`).join('')}
         </div>
         <h2 id="major-label">${isRu() ? 'Специальности' : 'Majors'}</h2>
-        <p class="study-hint">${isRu() ? 'Можно выбрать несколько, в том числе из разных направлений.' : 'Pick one or more, even across fields.'}</p>
+        <p class="study-hint">${isRu() ? 'Сначала выбери направление, затем отметь одну или несколько специальностей — можно из разных направлений.' : 'Pick a field first, then select one or more majors — even across fields.'}</p>
         <div class="major-grid" id="major-options" role="group" aria-labelledby="major-label">
-          ${(MAJOR_CATEGORIES.find(c => c.key === state.obMajorCategory) || MAJOR_CATEGORIES[0]).majors.map(m => `
+          ${activeMajorCategory ? activeMajorCategory.majors.map(m => `
             <button type="button" class="major-card ${p.majors.includes(m.value) ? 'active' : ''}" aria-pressed="${p.majors.includes(m.value)}" onclick="setMajor('${m.value}')">
               <span class="study-check" aria-hidden="true">${p.majors.includes(m.value) ? ICONS.check : ''}</span>
               <span class="major-name">${majorLabel(m.value)}</span>
-            </button>`).join('')}
+            </button>`).join('') : `
+            <div class="major-empty">
+              <span class="major-empty-ico" aria-hidden="true">${ICONS.compass}</span>
+              <b>${isRu() ? 'Пока ничего не выбрано' : 'Nothing selected yet'}</b>
+              <span>${isRu() ? 'Выбери направление выше — покажем специальности.' : 'Choose a field above to see majors.'}</span>
+            </div>`}
         </div>
         <p class="study-summary" role="status"><b>${isRu() ? 'Выбрано' : 'Selected'} (${p.majors.length})</b> <span id="study-list"></span></p>
       </div>`;
     navHtml = `
       <span></span>
-      <button class="btn btn-primary" onclick="obNext()">${t('next')}</button>`;
+      <button class="btn btn-primary" onclick="obNext()" ${p.majors.length ? '' : 'disabled aria-disabled="true"'}>${t('next')}</button>`;
   } else if (s === 1) {
     inner += `
       <div class="ob-card-heading">
@@ -4887,7 +4943,13 @@ function paintRange(el) {
 function paintAllRanges(root) {
   (root || document).querySelectorAll('input[type=range]').forEach(paintRange);
 }
-function obNext() { if (state.obStep < 4) state.obStep++; renderOnboarding(); }
+function obNext() {
+  if (state.obStep === 0 && !state.profile.majors.length) {
+    toast(isRu() ? 'Выбери хотя бы одну специальность' : 'Pick at least one major');
+    return;
+  }
+  if (state.obStep < 4) state.obStep++; renderOnboarding();
+}
 function obBack() { if (state.obStep > 0) state.obStep--; renderOnboarding(); }
 
 async function finishOnboarding() {
@@ -4938,7 +5000,7 @@ function editOnboardingProfile() {
   state.profileEditFrom = state.screen;
   state.discoverPanelOpen = false;
   state.obStep = 0;
-  state.obMajorCategory = findMajorCategory(state.profile.major);
+  state.obMajorCategory = state.profile.major ? findMajorCategory(state.profile.major) : null;
   lastAnimatedObStep = -1;
   document.getElementById('mainapp').classList.add('hidden');
   document.getElementById('onboarding').classList.remove('hidden');
@@ -4991,6 +5053,7 @@ function renderApp() {
   else if (state.screen === 'dna') renderDNA();
   else if (state.screen === 'account') renderAccount();
   else if (state.screen === 'premium') renderPremium();
+  else if (state.screen === 'support') renderSupport();
   injectPremiumPill();
   const paywallRoot = document.getElementById('paywall-root');
   if (paywallRoot) paywallRoot.innerHTML = paywallModalHtml();
@@ -5021,7 +5084,7 @@ function renderSidebar() {
     ? t('account_line', state.email)
     : t('guest_line', state.guestId ? state.guestId.slice(0, 10) : '');
   document.getElementById('sidebar').innerHTML = `
-    <div class="logo" onclick="backToLanding()" style="cursor:pointer;" title="${state.lang === 'ru' ? 'Вернуться на главную' : 'Back to home'}"><div class="logo-mark">${ICONS.logo}</div><div class="logo-text">Admitly</div></div>
+    <div class="logo" onclick="backToLanding()" style="cursor:pointer;" title="${state.lang === 'ru' ? 'Вернуться на главную' : 'Back to home'}"><div class="logo-mark">${ICONS.logo}</div><div class="logo-text">Admitly</div><span class="sb-beta-tag">Beta</span></div>
     ${items.map(it => `<button class="nav-item ${state.screen === it.id ? 'active' : ''}" onclick="go('${it.id}')">${it.icon}<span><b class="nl-f">${it.label}</b><b class="nl-s">${it.short}</b></span></button>`).join('')}
     ${pmItem}
     <button class="nav-item mobile-only-tab ${state.screen === 'account' ? 'active' : ''}" onclick="go('account')">${ICONS.user}<span>${t('nav_account')}</span></button>
@@ -5135,7 +5198,7 @@ function renderAccount() {
         <p class="auth-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}<br>${strengthLine}</p>
         ${!state.isRegistered ? guestForm : ''}
         ${premiumStatusBlockHtml()}
-        ${supportCardHtml()}
+        <button class="restart-btn account-support-btn" onclick="go('support')">${t('support_title')}</button>
         <div class="sidebar-foot-row account-lang-theme-row" style="justify-content:center;gap:20px;margin-bottom:14px;">
           ${langSwitcher()}
           ${themeSwitcher()}
@@ -5178,6 +5241,21 @@ function supportCardHtml() {
   </div>`;
 }
 
+/* Поддержка — отдельный экран, а не блок внизу профиля: на десктопе
+   профиль был длинным, и до формы приходилось долго листать. */
+function renderSupport() {
+  const ru = isRu();
+  document.getElementById('content').innerHTML = `
+    <div class="content-header">
+      <div>
+        <h1 class="content-title">${t('support_title')}</h1>
+        <p class="content-sub">${ru ? 'Опиши проблему или вопрос — сообщение уйдёт нам напрямую.' : 'Describe the issue or question — your message goes straight to us.'}</p>
+      </div>
+      <button class="btn btn-ghost" onclick="go('account')">${ICONS.arrowLeft}<span>${ru ? 'Назад в профиль' : 'Back to profile'}</span></button>
+    </div>
+    <div class="support-screen">${supportCardHtml()}</div>`;
+}
+
 async function submitSupport(e) {
   e.preventDefault();
   if (supportState.sending) return;
@@ -5203,11 +5281,11 @@ async function submitSupport(e) {
     supportState.sending = false;
     supportState.sent = true;
     supportState.draft = '';
-    renderAccount();
+    renderApp();
   } catch (err) {
     supportState.sending = false;
     supportState.error = t('support_error');
-    renderAccount(); // черновик вернётся в поле из supportState.draft
+    renderApp(); // черновик вернётся в поле из supportState.draft
   }
 }
 
@@ -5215,7 +5293,7 @@ function resetSupportForm() {
   supportState.sent = false;
   supportState.error = '';
   supportState.draft = '';
-  renderAccount();
+  renderApp();
 }
 
 /* ---------- Premium status (демо, без биллинга — см. main.py) ---------- */
@@ -5716,7 +5794,6 @@ function renderDiscover() {
         <button class="hero-icon-btn" onclick="toggleDiscoverPanel(true)" aria-label="${t('filters_title')}">${ICONS.sliders}</button>
       </div>
       <p class="hero-subtitle">${subText}</p>
-      ${catalogUpdatedLabel() ? `<p class="catalog-fresh"><span class="cf-dot"></span>${catalogUpdatedLabel()}</p>` : ''}
       <div class="hero-stage">
         <div class="hero-card-stack">${cardsHtml}</div>
         ${state.deckLoading || state.filtersPending || state.deckError ? '' : upcomingUniversitiesHtml(deck)}
@@ -6523,8 +6600,8 @@ function renderPremium() {
     current: ru ? 'Текущий план' : 'Current plan',
     basic: ru ? 'Базовый' : 'Basic',
     included: ru ? 'Как проверить шансы' : 'How to check your chances',
-    payTitle: demo ? (ru ? 'Пробный доступ' : 'Trial access') : (ru ? 'Оплата' : 'Payment'),
-    payText: t(paid ? 'pm_buy_note' : demo ? 'pm_demo_note' : 'pm_pay_off'),
+    payTitle: ru ? 'Подписка после беты' : 'Subscription after beta',
+    payText: ru ? 'Premium станет доступен после завершения беты. Оформить его сейчас нельзя — все основные функции бесплатны.' : 'Premium will be available after the beta ends. You cannot subscribe yet — all core features are free.',
     terms: ru ? 'Условия подписки' : 'Subscription terms',
     rows: ru
       ? ['Открой карточку вуза.', 'Перейди в «Учёба и поступление».', 'Измени GPA или балл теста и сравни результат.']
@@ -6538,7 +6615,10 @@ function renderPremium() {
     ? `<div class="pm-on"><span>${ICONS.check}</span>${t('pm_cta_active')}</div>
        <div class="pm-actions"><button class="btn btn-primary" onclick="go('matches')">${t('pm_go_sim')}</button><button class="btn btn-ghost" onclick="doExportCalendar()">${t('pm_go_cal')}</button><button class="btn btn-ghost" onclick="shareShortlist()">${t('pm_go_share')}</button></div>
        <button class="premium-demo-link" onclick="devRevokePremium()">${t('premium_demo_revoke')}</button>`
-    : `<button class="pv-btn p" onclick="premiumBuy()">${paid || demo ? premiumCtaLabel() : (ru ? 'Оплата недоступна' : 'Payment unavailable')}</button>`;
+    : `<div class="pv-soon">
+         <b>${ru ? 'Скоро — после выхода из беты' : 'Coming after the beta'}</b>
+         <span>${ru ? 'Оформить подписку пока нельзя. Сейчас все основные функции бесплатны.' : 'You cannot subscribe yet. All core features are free for now.'}</span>
+       </div>`;
 
   document.getElementById('content').innerHTML = `
   <div class="pm pm-merged ${enter ? 'pm-enter' : ''}">
@@ -6561,8 +6641,9 @@ function renderPremium() {
               <button class="pv-btn n" disabled>${on ? P.basic : P.current}</button>
             </div>
             <div class="pv-plan on">
-              <h2>${t('pm_pro_title')}</h2>
+              <h2>${t('pm_pro_title')}<em class="pv-soon-tag">${ru ? 'Скоро' : 'Soon'}</em></h2>
               <div class="pv-price">${P.price}<span>${P.month}</span></div>
+              <div class="pv-price-note">${ru ? 'Подписка после завершения беты' : 'Subscription after the beta'}</div>
               <ul class="pv-list">
                 <li>${tick}<span>${t('pm_f_sim')}</span></li>
                 <li>${tick}<span>${t('pm_f_cal')}</span></li>
@@ -6580,33 +6661,32 @@ function renderPremium() {
             ${shown.length ? `
             <div class="pm-insight-wrap">
               <ul class="pm-rows ${on ? '' : 'blurred'}" ${on ? '' : 'aria-hidden="true"'}>${insightRows}</ul>
-              ${on ? '' : `<div class="pm-lock"><span class="sim-teaser-lock">${ICONS.lock}</span><button class="lp-btn lp-btn-primary" onclick="premiumBuy()">${t('pm_unlock_insight')}</button></div>`}
+              ${on ? '' : `<div class="pm-lock"><span class="sim-teaser-lock">${ICONS.lock}</span><span class="pm-lock-soon">${ru ? 'Расчёт откроется вместе с Premium после беты' : 'This calculation unlocks with Premium after the beta'}</span></div>`}
             </div>` : ''}
           </section>
         </div>
-
-        <aside class="pv-rail">
-          <div class="pv-card">
-            <h2>${P.included}</h2>
-            <ol class="pv-steps">${P.rows.map(r => `<li>${r}</li>`).join('')}</ol>
-          </div>
-          <div class="pv-card">
-            <h2>${P.payTitle}</h2>
-            <p>${P.payText}</p>
-            ${paid ? `<details class="pv-note"><summary>${P.terms}</summary><p>${P.note}</p></details>` : ''}
-          </div>
-        </aside>
       </div>
     </div>
 
-    <h2 class="pm-h2">${t('pm_features')}</h2>
-    <div class="pm-feats">
-      ${feats.map((f, i) => `
-      <article class="pm-feat" style="--i:${i}">
-        <span class="pm-feat-ico">${f.ico}</span>
-        <div><h3>${t(f.t)} <em class="pm-tag ${f.live ? 'live' : ''}">${t(f.live ? 'pm_tag_live' : 'pm_tag_soon')}</em></h3><p>${t(f.d)}</p></div>
-      </article>`).join('')}
-    </div>
+    <details class="pm-more">
+      <summary>${ru ? 'Подробнее о Premium' : 'More about Premium'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="pm-more-body">
+        <div class="pm-more-col">
+          <h3>${ru ? 'Что входит' : 'What is included'}</h3>
+          <ul>
+            <li>${ru ? 'Симулятор «что если»: видно, насколько вырастут шансы, если подтянуть GPA или балл теста.' : '“What if” simulator: see how much your chances grow with a better GPA or test score.'}</li>
+            <li>${ru ? 'PDF-отчёт по вузу — совпадение, шансы и план подготовки на одной странице.' : 'A PDF report per university — match, chances and a prep plan on one page.'}</li>
+            <li>${ru ? 'Календарь дедлайнов с напоминаниями и выгрузкой в свой календарь.' : 'Deadlines calendar with reminders and calendar export.'}</li>
+            <li>${ru ? 'Доступ для родителя или консультанта — только просмотр списка и шансов.' : 'Parent or counsellor access — view-only shortlist and chances.'}</li>
+          </ul>
+        </div>
+        <div class="pm-more-col">
+          <h3>${ru ? 'Когда и сколько' : 'When and how much'}</h3>
+          <p>${ru ? 'Premium появится после завершения беты. Планируемая цена — 190 ₽ в месяц, отменить можно в любой момент.' : 'Premium arrives after the beta ends. Planned price is 190 ₽ per month, cancel anytime.'}</p>
+          <p class="pm-more-note">${ru ? 'Пока идёт бета, всё, что уже работает, бесплатно: подбор, Match Score, шансы, доска заявок и DNA-профиль. Платить сейчас ничего не нужно.' : 'During the beta everything that already works is free: matching, Match Score, chances, application board and DNA profile. Nothing to pay now.'}</p>
+        </div>
+      </div>
+    </details>
   </div>`;
 }
 
@@ -6905,7 +6985,7 @@ function renderUniversityDetail() {
         ${c.intlLimited ? `<div class="aid-note">${ICONS.graduation}<span>${ru ? 'Важно: эта помощь — только для граждан страны вуза (или сильно урезана для иностранцев). В твоём расчёте она почти не учитывается, и в подборе вуз не получает за неё баллов.' : 'Important: this aid is for domestic students only (or heavily limited for internationals). Your estimate barely counts it, and matching gives no credit for it.'}</span></div>` : ''}
         ${c.domestic && u.country === 'Russia' ? `<div class="aid-note">${ICONS.graduation}<span>${ru ? 'Для граждан РФ есть бюджетные места: обучение бесплатно, если хватает баллов ЕГЭ. Расчёт выше это учитывает.' : 'Russian citizens can get tuition-free state-funded places with a high enough EGE score. The estimate above includes this.'}</span></div>` : ''}
         ${d ? `<div class="aid-note">${ICONS.graduation}<span>${typoDash(L2(d.aidNote))}</span></div>` : ''}
-        <p class="fine-print">${typoDash(ru ? 'Суммы ориентировочные на 2025–26 учебный год, переведены в доллары. Точные цифры и сроки подачи на помощь — на сайте вуза' : 'Approximate 2025–26 figures in USD. Check exact numbers and aid deadlines on the university website')}${uniSite(u) ? `: <a href="${uniSite(u)}" target="_blank" rel="noopener noreferrer">${uniSite(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')}</a>` : ''}.${catalogUpdatedLabel() ? ' ' + catalogUpdatedLabel() + '.' : ''}</p>
+        <p class="fine-print">${typoDash(ru ? 'Суммы ориентировочные на 2025–26 учебный год, переведены в доллары. Точные цифры и сроки подачи на помощь — на сайте вуза' : 'Approximate 2025–26 figures in USD. Check exact numbers and aid deadlines on the university website')}${uniSite(u) ? `: <a href="${uniSite(u)}" target="_blank" rel="noopener noreferrer">${uniSite(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')}</a>` : ''}.</p>
       </div>`;
   } else {
     tabContent = whyTabHtml(u, p);
@@ -7341,7 +7421,7 @@ async function loadSessionForUser(userId) {
   state.profile.size = normalizeMultiSelect(state.profile.size);
   state.profile.setting = normalizeMultiSelect(state.profile.setting);
   state.profile.climate = normalizeMultiSelect(state.profile.climate);
-  state.obMajorCategory = findMajorCategory(state.profile.major);
+  state.obMajorCategory = state.profile.major ? findMajorCategory(state.profile.major) : null;
 
   // 2) уже лайкнутые вузы — GET /users/{id}/matches (нужны для экранов Matches/DNA)
   try {
