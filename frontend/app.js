@@ -6665,28 +6665,7 @@ function renderPremium() {
             </div>` : ''}
           </section>
         </div>
-
-        <aside class="pv-rail">
-          <div class="pv-card">
-            <h2>${P.included}</h2>
-            <ol class="pv-steps">${P.rows.map(r => `<li>${r}</li>`).join('')}</ol>
-          </div>
-          <div class="pv-card">
-            <h2>${P.payTitle}</h2>
-            <p>${P.payText}</p>
-            ${paid ? `<details class="pv-note"><summary>${P.terms}</summary><p>${P.note}</p></details>` : ''}
-          </div>
-        </aside>
       </div>
-    </div>
-
-    <h2 class="pm-h2">${t('pm_features')}</h2>
-    <div class="pm-feats">
-      ${feats.map((f, i) => `
-      <article class="pm-feat" style="--i:${i}">
-        <span class="pm-feat-ico">${f.ico}</span>
-        <div><h3>${t(f.t)} <em class="pm-tag ${f.live ? 'live' : ''}">${t(f.live ? 'pm_tag_live' : 'pm_tag_soon')}</em></h3><p>${t(f.d)}</p></div>
-      </article>`).join('')}
     </div>
 
     <details class="pm-more">

@@ -12555,7 +12555,7 @@ select {
    Premium — карточки тарифов и правая колонка (из превью)
    ========================================================================== */
 /* Premium — вариант из превью: карточки тарифов + правая колонка */
-.pv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,27%);gap:16px;align-items:start}
+.pv-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .pv-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pv-plan{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 20px 18px;display:flex;flex-direction:column}
 .pv-plan.on{border-color:var(--primary);box-shadow:0 12px 30px rgba(74,96,168,.10)}
