@@ -13147,22 +13147,6 @@ html[data-theme="dark"] .lp-hero-beta-pill {
   color: var(--brand-ink-soft);
   margin: 0;
 }
-.lp-roadmap-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 22px 0 0;
-  font-size: 12px;
-  color: var(--brand-ink-faint);
-}
-.lp-roadmap-note span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #2E9E6B;
-  flex: 0 0 6px;
-}
 
 @media (max-width: 900px) {
   .lp-roadmap { padding: 44px 0 60px; }
