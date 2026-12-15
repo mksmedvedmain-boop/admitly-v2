@@ -430,7 +430,7 @@ const STRINGS = {
     tab_tracker: "Мои заявки", tab_roadmap: "План по датам",
     tracker_title: "Заявки", roadmap_title: "Заявки",
     nav_discover: "Подбор", nav_matches: "Понравившиеся", nav_tracker: "Заявки", nav_dna: "ДНК-профиль", nav_account: "Профиль", account_sub: "Профиль, язык и тема оформления.",
-    guest_line: id => `Гость · ${id}`, account_line: e => `Аккаунт: ${e}`,
+    guest_line: id => `Гость · ${id}`, account_line: e => e ? `Аккаунт: ${e}` : 'Аккаунт Admitly',
     restart: "↺ Пройти профиль заново",
     restart_confirm: "Сбросить профиль и начать заново? Гостевая сессия и список понравившихся будут удалены.",
     discover_title: "Подбор",
@@ -731,7 +731,7 @@ const STRINGS = {
     tab_tracker: "My applications", tab_roadmap: "Plan by date",
     tracker_title: "Applications", roadmap_title: "Applications",
     nav_discover: "Discover", nav_matches: "Matches", nav_tracker: "Application Tracker", nav_dna: "University DNA", nav_account: "Account", account_sub: "Your profile, language, and theme — same as the sidebar on desktop.",
-    guest_line: id => `Guest · ${id}`, account_line: e => `Account: ${e}`,
+    guest_line: id => `Guest · ${id}`, account_line: e => e ? `Account: ${e}` : 'Admitly account',
     restart: "↺ Redo profile",
     restart_confirm: "Reset your profile and start over? Your guest session and Matches list will be deleted.",
     discover_title: "Discover",
@@ -1569,7 +1569,7 @@ let state = {
   profile: {
     gpa: 3.6,
     tests: {
-      SAT: { taken: true, score: 1350 },
+      SAT: { taken: false, score: 1350 },
       ACT: { taken: false, score: 30 },
       IELTS: { taken: false, score: 7 },
       TOEFL: { taken: false, score: 95 }, DET: { taken: false, score: 120 }, IB: { taken: false, score: 36 }, EGE: { taken: false, score: 250 }
@@ -2640,6 +2640,7 @@ async function mountGoogle(host) {
         google.accounts.id.initialize({
           client_id: OAUTH.google,
           auto_select: false,
+          itp_support: true,
           callback: ({credential}) => credential
             ? completeSocialLogin({provider: 'google', token: credential})
             : socialError(t('auth_social_fail'))

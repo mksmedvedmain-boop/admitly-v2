@@ -622,13 +622,13 @@ def auth_social(payload: schemas.SocialLogin, db: Session = Depends(get_db)):
 
     if email and not user.email:
         user.email = email
-    # Регистрационный статус отделён от способа входа: провайдер подтвердил
-    # email — аккаунт считается зарегистрированным (isRegistered=true на
-    # фронте). Telegram email не даёт — такой пользователь остаётся «гостём
-    # с соцвходом», НО с серверной сессией: _require_access пускает по
-    # Bearer-токену независимо от гостевого статуса, поэтому профиль,
-    # свайпы и Matches работают без X-Guest-Token.
-    user.is_guest = not bool(user.email)
+    # Любой подтверждённый провайдером соцвход — это полноценный аккаунт:
+    # провайдер уже доказал личность (Google ID token, Яндекс access_token,
+    # подпись Telegram), поэтому isRegistered=true на фронте. Раньше статус
+    # зависел от наличия email, и вход через Telegram (email не передаёт)
+    # оставлял человека «гостем»: профиль выглядел незаполненным, а экран
+    # снова предлагал регистрацию. Email остаётся необязательным.
+    user.is_guest = False
     if payload.lang in ("ru", "en"):
         user.lang = payload.lang
 

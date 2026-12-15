@@ -35,7 +35,7 @@ class Tests(CamelModel):
     # Семь тестов, как во фронтенде: SAT/ACT/IELTS (были всегда) + TOEFL/DET
     # (английский) + IB/EGE (академические). Старые клиенты, которые шлют только
     # первые три, продолжают работать — остальные просто дефолтные.
-    SAT: TestEntry = Field(default_factory=lambda: TestEntry(taken=True, score=1350))
+    SAT: TestEntry = Field(default_factory=lambda: TestEntry(taken=False, score=1350))
     ACT: TestEntry = Field(default_factory=lambda: TestEntry(taken=False, score=30))
     IELTS: TestEntry = Field(default_factory=lambda: TestEntry(taken=False, score=7))
     TOEFL: TestEntry = Field(default_factory=lambda: TestEntry(taken=False, score=95))

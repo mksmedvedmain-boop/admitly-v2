@@ -9,7 +9,7 @@ from database import Base
 # чтобы «пустой» пользователь на бэкенде выглядел точно так же, как гость на фронте
 # до прохождения онбординга.
 DEFAULT_TESTS = {
-    "SAT": {"taken": True, "score": 1350},
+    "SAT": {"taken": False, "score": 1350},
     "ACT": {"taken": False, "score": 30},
     "IELTS": {"taken": False, "score": 7},
 }

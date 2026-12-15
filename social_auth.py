@@ -62,11 +62,11 @@ def verify_google(id_token: str) -> dict:
         raise SocialVerifyError("Не удалось подтвердить вход через Google. Попробуй ещё раз.") from exc
     if not info.get("sub") or info.get("aud") != GOOGLE_CLIENT_ID:
         raise SocialVerifyError("Неверный идентификатор Google")
+    # Google отдаёт email только вместе с email_verified=true, и это подтверждение
+    # владения адресом не зависит от домена: аккаунт Google можно создать на
+    # существующий email (не gmail). Раньше такие адреса отбрасывались, из-за
+    # чего успешный вход оставался «гостевым» — без регистрации и профиля.
     email = info.get("email") if info.get("email_verified") is True else None
-    # Для сторонних почтовых адресов Google не подтверждает текущее владение.
-    # Вход остаётся доступен по sub без автопривязки чужого профиля по email.
-    if email and not (email.lower().endswith("@gmail.com") or info.get("hd")):
-        email = None
     return {"provider_user_id": str(info["sub"]), "email": email}
 
 
