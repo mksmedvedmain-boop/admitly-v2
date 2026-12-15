@@ -31,7 +31,7 @@ uvicorn main:app --reload
 # Admitly
 
 Сервис подбора университетов через свайпы: Match Score (совпадение по вкусу),
-Admission Reality (оценка шансов по баллам). 402 вуза в каталоге, RU/EN,
+Admission Reality (оценка шансов по баллам). 500 вузов в каталоге, RU/EN,
 светлая/тёмная темы, вход и регистрация, Premium (PDF-отчёт, доступ для
 родителя/консультанта, приоритет в подборе).
 
@@ -132,7 +132,7 @@ admitly/
 │   ├── placements.py        # партнёрские переходы (/go)
 │   ├── database.py          # подключение БД (SQLite по умолчанию / Postgres)
 │   ├── seed_data.py         # заливка каталога вузов в БД при старте
-│   ├── data/universities.json   # 402 вузов — источник истины каталога
+│   ├── data/universities.json   # 500 вузов — источник истины каталога
 │   ├── data/catalog_meta.json   # verified_at — дата ручной сверки цен
 │   ├── test_*.py            # тесты (см. «Тесты»)
 │   ├── requirements.txt     # зависимости
