@@ -11,6 +11,25 @@
   font-display: swap;
   unicode-range: U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
 }
+@font-face {
+  font-family: Unbounded;
+  src: url(assets/unbounded-latin.woff2) format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Unbounded;
+  src: url(assets/unbounded-cyrillic.woff2) format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url(assets/space-grotesk-latin.woff2) format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
 
 :root {
   /* ===== Глобальная палитра — тёплый крем + лайм (как на лендинге) =====
@@ -53,10 +72,14 @@
   --shadow-soft: 0 1px 3px rgba(11, 22, 40, 0.08);
   --font-display: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-title: var(--font-display);
-  --font-num: var(--font-display);
+  /* Как в оригинальном Admitly: заголовки — Unbounded (широкий дисплейный
+     шрифт, поэтому кегли в hero и секциях меньше, чем были у Onest), цифры —
+     Space Grotesk, текст — Onest. В v2 эти токены были приравнены к Onest,
+     из-за чего заголовки выглядели «плоско» и отличались от оригинала. */
+  --font-title: 'Unbounded', var(--font-display);
+  --font-num: 'Space Grotesk', var(--font-display);
   --font-mono: var(--font-body);
-  --font-heavy: var(--font-display);
+  --font-heavy: 'Unbounded', var(--font-display);
   /* ===== --brand-* — лендинг + свайпы (Discover) =====
      Тёплый крем вместо белого; --brand-primary-* сейчас равны
      --primary-* выше (тот же приглушённый оливковый лайм), чтобы
@@ -13327,4 +13350,36 @@ html[data-theme="dark"] .lp-hero-beta-pill {
 }
 @media (max-width: 760px) {
   .pm-more-body { grid-template-columns: 1fr; gap: 18px; }
+}
+
+/* ============================================================
+   ФИКСЫ МОБИЛЬНОЙ ВЁРСТКИ (ревью фронта на телефоне)
+   ============================================================ */
+@media (max-width: 760px) {
+  /* Нижняя навигация: возвращаем Premium. Раньше он был скрыт на
+     телефоне (display:none), и вкладки Premium в нижней панели не
+     было вообще — попасть на экран можно было только через пилюлю
+     в шапке. Семь пунктов требуют более плотной сетки, иначе
+     подпись «Premium» вылезала за край и последняя вкладка
+     выглядела обрезанной. */
+  .nav-premium { display: flex; }
+  .sidebar { gap: 1px; }
+  .nav-item { padding: 7px 2px 6px; gap: 3px; font-size: 10.5px; letter-spacing: -.01em; }
+  .nav-item span { min-width: 0; white-space: nowrap; }
+  .nav-item svg { width: 21px; height: 21px; }
+
+  /* Шапка «Мои заявки»: счётчик и Premium-пилюля стояли с разным
+     выравниванием (center против flex-start) и разъезжались в кривую
+     строку. Теперь это один ровный ряд под заголовком. */
+  .pg-head { align-items: center; gap: 10px; }
+  .pg-head > div:first-child { flex: 1 0 100%; min-width: 0; }
+  .pg-head .pg-count { margin-left: 0; }
+  .pg-head .pm-pill { align-self: center; }
+
+  /* Фильтры статусов: ровная сетка в две колонки вместо «рваного»
+     переноса, где последний чип оставался один в строке. */
+  .app-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .app-filter { width: 100%; justify-content: flex-start; padding: 6px 12px; font-size: 13px; }
+  .app-filter b { margin-left: auto; }
+  .app-filter:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
