@@ -158,10 +158,10 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 При первом старте база создаётся автоматически (SQLite-файл `unimatch.db`
-рядом с кодом), и каталог 402 вузов заливается из `data/universities.json`.
+рядом с кодом), и каталог 500 вузов заливается из `data/universities.json`.
 
 Проверка: открой http://127.0.0.1:8000/health — должно быть
-`{"status":"ok","universities":402}`.
+`{"status":"ok","universities":500}`.
 
 Хочешь потестировать Premium-функции без оплаты:
 

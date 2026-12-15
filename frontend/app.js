@@ -5084,7 +5084,7 @@ function renderSidebar() {
     ? t('account_line', state.email)
     : t('guest_line', state.guestId ? state.guestId.slice(0, 10) : '');
   document.getElementById('sidebar').innerHTML = `
-    <div class="logo" onclick="backToLanding()" style="cursor:pointer;" title="${state.lang === 'ru' ? 'Вернуться на главную' : 'Back to home'}"><div class="logo-mark">${ICONS.logo}</div><div class="logo-text">Admitly</div><span class="sb-beta-tag">Beta</span></div>
+    <div class="logo" onclick="backToLanding()" style="cursor:pointer;" title="${state.lang === 'ru' ? 'Вернуться на главную' : 'Back to home'}"><div class="logo-mark">${ICONS.logo}</div><div class="logo-text">Admitly</div></div>
     ${items.map(it => `<button class="nav-item ${state.screen === it.id ? 'active' : ''}" onclick="go('${it.id}')">${it.icon}<span><b class="nl-f">${it.label}</b><b class="nl-s">${it.short}</b></span></button>`).join('')}
     ${pmItem}
     <button class="nav-item mobile-only-tab ${state.screen === 'account' ? 'active' : ''}" onclick="go('account')">${ICONS.user}<span>${t('nav_account')}</span></button>
