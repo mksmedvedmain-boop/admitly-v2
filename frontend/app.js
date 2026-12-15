@@ -3224,7 +3224,7 @@ function renderLanding() {
     <header class="hd" id="lp-header">
       <div class="hd-inner">
         <a href="#" class="hd-logo" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="Admitly">
-          <span class="hd-mark">${ICONS.logo}</span><span class="hd-word">Admitly</span><span class="hd-beta">Beta</span>
+          <span class="hd-mark">${ICONS.logo}</span><span class="hd-word">Admitly</span>
         </a>
         <nav class="hd-links" aria-label="${state.lang === 'en' ? 'Main' : 'Основное меню'}">
           ${lpHeaderLinks().map(l => `<a href="#${l.id}" data-sec="${l.id}" onclick="lpScrollTo('${l.id}');return false;">${l.label}</a>`).join('')}
@@ -3258,12 +3258,6 @@ function renderLanding() {
 
     <section class="lp-hero">
       <div class="lp-container lp-hero-grid">
-        <div class="lp-hero-beta lp-enter lp-enter-1">
-          <span class="lp-hero-beta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5M10.2 3v6.2L5.4 18a2 2 0 0 0 1.7 3h9.8a2 2 0 0 0 1.7-3l-4.8-8.8V3"/><path d="M7.4 15.2h9.2"/></svg></span>
-          <b>Admitly Beta</b>
-          <span class="lp-hero-beta-pill">${state.lang === 'en' ? 'Open beta' : 'Открытая бета'}</span>
-          <span class="lp-hero-beta-txt">${state.lang === 'en' ? 'The platform is in development — all core features are free right now.' : 'Платформа в разработке — основные функции сейчас бесплатны.'}</span>
-        </div>
         <h1 class="lp-hero-title lp-enter lp-enter-1">${heroTitleMarkup()}</h1>
         <p class="lp-hero-quote lp-enter lp-enter-2">${t('hero_quote')}</p>
         <p class="lp-hero-sub lp-enter lp-enter-2">${t('hero_sub').split(/(?<=\.)\s+/).map(x => `<span>${x}</span>`).join(' ')}</p>

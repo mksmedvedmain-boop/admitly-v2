@@ -5429,7 +5429,6 @@ html[data-theme="dark"] .lp-hero .lp-btn-ghost:hover {
      5 шагов) — цифры сначала доказывают, кнопка потом зовёт. Вторая
      ghost-кнопка «Как это работает» убрана: дублировала навигацию в шапке. */
   grid-template-areas:
-    "beta      visual"
     "title     visual"
     "quote     visual"
     "sub       visual"
@@ -5484,7 +5483,6 @@ html[data-theme="dark"] .lp-hero .lp-btn-ghost:hover {
     был видим сразу, а не «за скроллом».
     */
     grid-template-areas:
-      "beta"
       "title"
       "quote"
       "sub"
