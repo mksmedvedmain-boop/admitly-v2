@@ -363,7 +363,8 @@ const STRINGS = {
     climate_label: "Климат",
     climate_warm: "Тёплый", climate_moderate: "Умеренный", climate_cold: "Холодный",
     multi_select_hint: "Можно выбрать несколько вариантов",
-    research_label: "Насколько важна наука",
+    research_label: "Насколько важны исследования в вузе",
+    research_hint: "Речь о научных лабораториях, работе над проектами с профессорами и публикациях. 1 — совсем не важно, 5 — очень важно.",
     budget_label: "Сколько можешь тратить в год",
     aid_label: "Нужна стипендия или финансовая помощь?",
     aid_yes: "Да, важно", aid_no: "Не обязательно",
@@ -484,17 +485,17 @@ const STRINGS = {
     why_cs: cs => `Один из сильнейших факультетов информатики в подборке (${cs}/100)`,
     why_setting: s => `Совпадает с твоим предпочтением по типу кампуса: ${s}`,
     why_climate: c => `Климат (${c}) соответствует твоим предпочтениям`,
-    why_research: r => `Высокий уровень научной работы (${r}/5)`,
+    why_research: r => `Много возможностей для исследований (${r}/5)`,
     why_cost: "Стоимость обучения укладывается в твой бюджет",
     why_generic: "Похож по профилю на другие университеты, которые тебе понравились",
-    qt_elite_cs: "Топ по информатике", qt_strong_cs: "Сильная информатика", qt_top_research: "Мощная наука",
+    qt_elite_cs: "Топ по информатике", qt_strong_cs: "Сильная информатика", qt_top_research: "Сильные исследования",
     qt_strong_aid: "Хорошая финпомощь", qt_affordable: "Доступная цена", qt_good_odds: "Высокие шансы",
     qt_solid_pick: "Крепкий вариант", qt_very_competitive: "Очень высокий конкурс", qt_expensive: "Дорого",
     qt_weak_aid: "Слабая финпомощь", qt_competitive: "Высокий конкурс", qt_pricey: "Недёшево", qt_niche_fit: "Смотри детали",
     snapshot: "Общая картина", location_kv: "Расположение", setting_kv: "Кампус", size_kv: "Размер", climate_kv: "Климат",
     about_title: "Об университете", visit_website: "Сайт университета",
     acceptance_kv: "Доля принятых", cs_index_kv: "Индекс информатики", tags_title: "Метки",
-    cs_program_title: "Программа по информатике", cs_strength_kv: "Сила программы", research_opp_kv: "Научная работа",
+    cs_program_title: "Программа по информатике", cs_strength_kv: "Сила программы", research_opp_kv: "Исследования",
     admission_reality_title: "Шансы на поступление", admission_reality_body: (g25, g75, s25, s75) => `Диапазон баллов поступающих (GPA от ${g25} до ${g75}, SAT от ${s25} до ${s75}) оценён по доле принятых. Для вузов США SAT взят из College Scorecard, а GPA и данные вузов вне США посчитаны приблизительно. Мы сравниваем твои баллы с этим диапазоном, а не с общим процентом приёма.`,
     sim_title: "А если поднять баллы?", sim_body: "Подвигай ползунки и посмотри, как GPA и балл теста меняют твой шанс. Сохранённый профиль при этом не меняется.",
     sim_locked_body: "Симулятор доступен в Premium.", sim_unlock_cta: "Открыть Премиум",
@@ -564,6 +565,13 @@ const STRINGS = {
     auth_error_generic: "Не получилось. Проверь почту и пароль и попробуй ещё раз.",
     auth_email_exists: "Этот email уже зарегистрирован — введи пароль, чтобы войти.",
     auth_error_network: "Сервер недоступен. Попробуй ещё раз через минуту.",
+    auth_nickname_label: "Ник", auth_nickname_ph: "Например, dasha",
+    auth_nickname_hint: "3–20 символов: буквы, цифры, _ . - — его увидят в профиле",
+    auth_code_title: "Проверь почту", auth_code_sub: e => `Мы отправили код на ${e}. Введи его ниже, чтобы закончить регистрацию.`,
+    auth_code_ph: "Код из письма", auth_code_submit: "Подтвердить код",
+    auth_code_resend: "Отправить код ещё раз", auth_code_resend_in: s => `Код можно запросить снова через ${s} с`,
+    auth_code_back: "Изменить данные", auth_code_sent: "Код отправлен на почту",
+    auth_code_hint: "Письма нет? Проверь папку «Спам» — иногда оно попадает туда.",
     auth_session_expired: "Сессия истекла — войди через кнопку в шапке или продолжи как гость.",
     auth_or: "или", auth_social_soon: "Вход через {provider} ещё не подключён — нужен ключ приложения. Пока можно войти по почте.", auth_social_fail: "Не получилось войти. Попробуй ещё раз или войди по почте.", auth_social_ok: "Вход через {provider} выполнен",
     hero_title: "Найди университет, который реально тебе подходит.",
@@ -665,7 +673,8 @@ const STRINGS = {
     climate_label: "Climate",
     climate_warm: "Warm", climate_moderate: "Moderate", climate_cold: "Cold",
     multi_select_hint: "You can select more than one",
-    research_label: "Importance of research opportunities",
+    research_label: "How important is research at the university?",
+    research_hint: "Labs, project work with professors, publications. 1 — not important, 5 — very important.",
     budget_label: "Budget per year, up to",
     aid_label: "Need financial aid / scholarships?",
     aid_yes: "Yes, important", aid_no: "Not critical",
@@ -866,6 +875,13 @@ const STRINGS = {
     auth_error_generic: "That didn't work. Check your email and password and try again.",
     auth_email_exists: "This email is already registered — enter your password to log in.",
     auth_error_network: "Server's unreachable. Try again in a minute.",
+    auth_nickname_label: "Nickname", auth_nickname_ph: "e.g. dasha",
+    auth_nickname_hint: "3–20 characters: letters, digits, _ . - — it shows in your profile",
+    auth_code_title: "Check your email", auth_code_sub: e => `We sent a code to ${e}. Enter it below to finish signing up.`,
+    auth_code_ph: "Code from the email", auth_code_submit: "Confirm code",
+    auth_code_resend: "Send the code again", auth_code_resend_in: s => `You can request a new code in ${s}s`,
+    auth_code_back: "Change details", auth_code_sent: "Code sent to your email",
+    auth_code_hint: "No email? Check the spam folder — it sometimes lands there.",
     auth_session_expired: "Session expired — use the login button in the header or continue as a guest.",
     hero_title: "Find a university that actually fits you.",
     hero_sub: "Swipe schools instead of keeping forty tabs open. Match — how well a school fits you. Chance — whether you can realistically get in with your grades.",
@@ -1255,13 +1271,39 @@ function apiAuthLogout() {
   // Сервер удаляет сессию; локально токен и гостевую сессию чистим в logoutUser().
   return apiRequest('/auth/logout', { method: 'POST' });
 }
-function apiAuthRegister(email, password) {
+/* ---- Регистрация с кодом на почту ----
+   Сервер сообщает через GET /auth/config, настроена ли отправка писем. Если да —
+   регистрация идёт в два шага (данные → код из письма), если нет — сразу, как
+   раньше, чтобы сайт работал и без почтовых ключей. */
+let authConfig = { loaded: false, emailVerification: false, codeTtlMinutes: 15 };
+async function loadAuthConfig() {
+  try {
+    const data = await apiRequest('/auth/config', {}, { silent: true });
+    authConfig.emailVerification = !!(data && data.emailVerification);
+    if (data && data.codeTtlMinutes) authConfig.codeTtlMinutes = data.codeTtlMinutes;
+  } catch (e) {
+    authConfig.emailVerification = false;
+  }
+  authConfig.loaded = true;
+}
+function apiAuthRegisterStart(email, password, nickname) {
+  return authRequest('/auth/register/start', {
+    email, password, nickname, lang: state.lang, guestId: state.guestId
+  });
+}
+function apiAuthRegisterVerify(email, code) {
+  return authRequest('/auth/register/verify', { email, code });
+}
+function apiAuthRegisterResend(email) {
+  return authRequest('/auth/register/resend', { email });
+}
+function apiAuthRegister(email, password, nickname) {
   // guestId опционален на бэке, но если передать текущую гостевую сессию,
   // сервер "усыновит" уже сделанный профиль/свайпы вместо пустого нового
   // аккаунта (см. auth_register в main.py). Раньше guestId/lang вообще не
   // отправлялись — регистрация технически проходила, но терялся весь
   // прогресс, сделанный до регистрации, и язык всегда падал на дефолтный "ru".
-  return authRequest('/auth/register', { email, password, lang: state.lang, guestId: state.guestId });
+  return authRequest('/auth/register', { email, password, nickname, lang: state.lang, guestId: state.guestId });
 }
 
 
@@ -1570,6 +1612,7 @@ let state = {
   userId: null,
   isRegistered: false,
   email: null,
+  nickname: '',   // ник, выбранный при регистрации (может быть пустым у старых аккаунтов)
   profile: {
     gpa: 3.6,
     tests: {
@@ -1748,6 +1791,25 @@ function toggleTrackerExpanded(id) {
    следующего кадра ПОСЛЕ layout/paint — то есть после любых браузерных
    авто-скроллов, так что наш вызов выполняется последним и побеждает.
    behavior:'instant' — чтобы не ловить наложение с smooth-анимацией. */
+/* Принудительный возврат к началу экрана. Нужен при смене шага онбординга
+   и при входе в него: страница — обычный window-scroll, и позиция лендинга
+   (или предыдущего шага) оставалась бы, из-за чего на телефоне человек
+   оказывался в середине формы, а не у заголовка. */
+function scrollPageTop() {
+  const apply = () => {
+    try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
+    catch (e) { window.scrollTo(0, 0); }
+    // Страховка на случай внутренних скролл-контейнеров (узкие экраны, панели).
+    ['#onboarding', '.ob-form-panel', '.ob-card-col', '#content', '.auth-stage', '.auth-box'].forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => { if (el.scrollTop) el.scrollTop = 0; });
+    });
+  };
+  apply();
+  // Браузер иногда восстанавливает позицию уже ПОСЛЕ нашего вызова (фокус,
+  // scroll anchoring) — повторяем в следующем кадре, чтобы выиграть.
+  requestAnimationFrame(apply);
+}
+
 function restoreScrollAround(rerenderFn) {
   const prevScroll = window.scrollY;
   rerenderFn();
@@ -2518,6 +2580,8 @@ function enterOnboarding() {
     landing.classList.remove('lp-fade-out');
     onboarding.classList.remove('hidden');
     renderOnboarding();
+    // лендинг мог быть прокручен далеко вниз — форма должна открыться сверху
+    scrollPageTop();
     updateLpMobileCtaBar(); // лендинг скрыт — панель уходит вместе с ним
     onboarding.classList.add('ob-fade-in');
     setTimeout(() => onboarding.classList.remove('ob-fade-in'), 550);
@@ -2566,11 +2630,11 @@ function lpScrollTo(id) {
 /* ============================================================
    LOGIN / REGISTER
    ============================================================ */
-let authState = { mode: 'login', submitting: false, error: null, prefillEmail: null };
+let authState = { mode: 'login', submitting: false, error: null, prefillEmail: null, step: 'form', pendingEmail: '', pendingNickname: '', resendAt: 0 };
 
 function showLoginScreen(mode, prefillEmail) {
   document.getElementById('toast').classList.remove('show');
-  authState = { mode: mode || 'login', submitting: false, error: null, prefillEmail: prefillEmail || null };
+  resetAuthState(mode, prefillEmail);
   document.getElementById('login').classList.remove('hidden');
   renderLoginScreen();
   window.scrollTo(0, 0);
@@ -2581,8 +2645,14 @@ function closeLoginScreen() {
   updateLpMobileCtaBar();
 }
 function setAuthMode(mode) {
+  // Переключение вход/регистрация всегда возвращает на первый шаг и гасит
+  // старую ошибку — иначе после «код отправлен» кнопка «Войти» показывала бы
+  // экран ввода кода от предыдущей попытки.
+  stopAuthCodeTimer();
   authState.mode = mode;
   authState.error = null;
+  authState.step = 'form';
+  authState.submitting = false;
   renderLoginScreen();
 }
 function toggleAuthPasswordVisibility() {
@@ -2742,12 +2812,58 @@ async function completeSocialLogin({ provider, token, telegramData }) {
   }
 }
 
+function resetAuthState(mode, prefillEmail) {
+  authState = {
+    mode: mode || 'login', submitting: false, error: null,
+    prefillEmail: prefillEmail || null,
+    // 'form' — ввод ника/почты/пароля, 'code' — ввод кода из письма.
+    step: 'form', pendingEmail: '', pendingNickname: '', resendAt: 0
+  };
+}
+
 async function submitAuthForm(e) {
   e.preventDefault();
   if (authState.submitting) return;
   const email = document.getElementById('auth-email-input').value.trim();
   const password = document.getElementById('auth-password-input').value;
+  const nickInput = document.getElementById('auth-nickname-input');
+  const nickname = nickInput ? nickInput.value.trim() : '';
   if (!email || !password) return;
+
+  // Регистрация с подтверждением почты: первый шаг — отправить код, аккаунт
+  // появится только после ввода кода (см. submitAuthCode ниже).
+  if (authState.mode === 'register' && authConfig.emailVerification) {
+    if (!nickname) {
+      authState.error = t('auth_nickname_hint');
+      renderLoginScreen();
+      return;
+    }
+    authState.submitting = true;
+    authState.error = null;
+    renderLoginScreen();
+    try {
+      const res = await apiAuthRegisterStart(email, password, nickname);
+      authState.submitting = false;
+      authState.step = 'code';
+      authState.pendingEmail = email;
+      authState.pendingNickname = nickname;
+      const wait = (res && res.resendAfter ? res.resendAfter : 45) * 1000;
+      authState.resendAt = Date.now() + wait;
+      renderLoginScreen();
+      toast(t('auth_code_sent'));
+    } catch (err) {
+      authState.submitting = false;
+      if (err.status === 409) {
+        // Занятый ник или уже зарегистрированная почта — показываем текст
+        // сервера прямо у полей, человеку важно понять, что именно менять.
+        authState.error = err.message || t('auth_error_generic');
+      } else {
+        authState.error = err.message || t('auth_error_generic');
+      }
+      renderLoginScreen();
+    }
+    return;
+  }
 
   authState.submitting = true;
   authState.error = null;
@@ -2755,19 +2871,15 @@ async function submitAuthForm(e) {
 
   try {
     const user = authState.mode === 'register'
-      ? await apiAuthRegister(email, password)
+      ? await apiAuthRegister(email, password, nickname)
       : await apiAuthLogin(email, password);
-    // Бэкенд выдаёт токен серверной сессии только в /auth/register и /auth/login
-    // (sessionToken); остальные ручки его не возвращают. Без токена персональные
-    // запросы зарегистрированного пользователя упадут с 401.
-    if (user.sessionToken) saveAuthSession(user.sessionToken);
-    state.guestId = user.guestId || state.guestId;
-    await loadSessionForUser(user.id);
+    await finishAuthLogin(user);
   } catch (err) {
     // Email уже зарегистрирован: не оставляем человека в тупике на форме
     // регистрации, а переключаем на вход и подставляем этот же email.
     if (authState.mode === 'register' && err.status === 409) {
-      authState = { mode: 'login', submitting: false, error: t('auth_email_exists'), prefillEmail: email };
+      resetAuthState('login', email);
+      authState.error = t('auth_email_exists');
       renderLoginScreen();
       return;
     }
@@ -2777,26 +2889,118 @@ async function submitAuthForm(e) {
   }
 }
 
+/* Общий финал входа/регистрации: сохранить сессию и загрузить аккаунт. */
+async function finishAuthLogin(user) {
+  // Бэкенд выдаёт токен серверной сессии только в /auth/* ручках
+  // (sessionToken); остальные ручки его не возвращают. Без токена персональные
+  // запросы зарегистрированного пользователя упадут с 401.
+  if (user.sessionToken) saveAuthSession(user.sessionToken);
+  state.guestId = user.guestId || state.guestId;
+  await loadSessionForUser(user.id);
+}
+
+async function submitAuthCode(e) {
+  e.preventDefault();
+  if (authState.submitting) return;
+  const input = document.getElementById('auth-code-input');
+  const code = ((input && input.value) || '').replace(/\D/g, '').slice(0, 6);
+  if (code.length !== 6) {
+    authState.error = isRu() ? 'Введи 6 цифр из письма' : 'Enter the 6 digits from the email';
+    renderLoginScreen();
+    return;
+  }
+  authState.submitting = true;
+  authState.error = null;
+  renderLoginScreen();
+  try {
+    const user = await apiAuthRegisterVerify(authState.pendingEmail, code);
+    authState.submitting = false;
+    await finishAuthLogin(user);
+  } catch (err) {
+    authState.submitting = false;
+    authState.error = err.message || t('auth_error_generic');
+    renderLoginScreen();
+  }
+}
+
+let authCodeTimer = null;
+function stopAuthCodeTimer() {
+  if (authCodeTimer) { clearInterval(authCodeTimer); authCodeTimer = null; }
+}
+function authResendHtml() {
+  const left = Math.max(0, Math.ceil((authState.resendAt - Date.now()) / 1000));
+  if (left > 0) return `<p class="auth-resend-wait">${t('auth_code_resend_in', left)}</p>`;
+  return `<button type="button" class="auth-link-btn" onclick="resendAuthCode()">${t('auth_code_resend')}</button>`;
+}
+function startAuthCodeTimer() {
+  stopAuthCodeTimer();
+  const tick = () => {
+    const slot = document.getElementById('auth-resend-slot');
+    if (!slot) { stopAuthCodeTimer(); return; }
+    slot.innerHTML = authResendHtml();
+  };
+  tick();
+  authCodeTimer = setInterval(tick, 1000);
+}
+async function resendAuthCode() {
+  if (authState.submitting) return;
+  authState.submitting = true;
+  authState.error = null;
+  renderLoginScreen();
+  try {
+    const res = await apiAuthRegisterResend(authState.pendingEmail);
+    authState.submitting = false;
+    authState.resendAt = Date.now() + ((res && res.resendAfter ? res.resendAfter : 45) * 1000);
+    renderLoginScreen();
+    toast(t('auth_code_sent'));
+  } catch (err) {
+    authState.submitting = false;
+    authState.error = err.message || t('auth_error_generic');
+    renderLoginScreen();
+  }
+}
+function backToAuthForm() {
+  stopAuthCodeTimer();
+  authState.step = 'form';
+  authState.error = null;
+  renderLoginScreen();
+}
+
 function renderLoginScreen() {
   const box = document.getElementById('login');
   const isRegister = authState.mode === 'register';
-  box.innerHTML = `
-    <div class="auth-bg" aria-hidden="true">
-      <div class="lp-bg-fx-day" style="--sky-top:#DCEEFB;--sky-haze:#EAF4FA;--sky-near:#BFE3EA;--sky-far:#DCEEFB;--p:1">${heroDayMistMarkup()}${heroDayCloudsMarkup()}</div>
-      <div class="lp-bg-fx-night">${nightSkyMarkup(140, true)}</div>
-    </div>
-    <div class="auth-topbar">
-      <a href="#" class="lp-logo" onclick="return false;"><span class="mark">${ICONS.logo}</span><span class="text">Admitly</span></a>
-      <button class="auth-close" aria-label="close" onclick="closeLoginScreen()">${ICONS.x}</button>
-    </div>
-    <div class="auth-stage">
-      <div class="auth-box">
-        <div class="auth-mark">${ICONS.logo}</div>
-        <h1 class="auth-title">${t(isRegister ? 'auth_register_title' : 'auth_login_title')}</h1>
-        <p class="auth-sub">${t(isRegister ? 'auth_register_sub' : 'auth_login_sub')}</p>
+  const codeStep = isRegister && authState.step === 'code';
+  const showNickname = isRegister && authConfig.emailVerification;
+
+  const codeHtml = `
+        <div class="auth-card">
+          <div class="auth-code-step">
+            <h2 class="auth-code-title">${t('auth_code_title')}</h2>
+            <p class="auth-code-sub">${esc2(t('auth_code_sub', authState.pendingEmail))}</p>
+            <form onsubmit="submitAuthCode(event)">
+              ${authState.error ? `<div class="auth-error" role="alert">${ICONS.info}<span>${esc2(authState.error)}</span></div>` : ''}
+              <div class="auth-field">
+                <input id="auth-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="${t('auth_code_ph')}" required autofocus>
+              </div>
+              <button type="submit" class="lp-btn lp-btn-primary auth-submit" ${authState.submitting ? 'disabled' : ''}>
+                ${authState.submitting ? t('auth_submitting') : t('auth_code_submit')}
+              </button>
+            </form>
+            <div id="auth-resend-slot">${authResendHtml()}</div>
+            <p class="auth-code-hint">${t('auth_code_hint')}</p>
+            <button type="button" class="auth-link-btn" onclick="backToAuthForm()">${t('auth_code_back')}</button>
+          </div>
+        </div>`;
+
+  const formHtml = `
         <div class="auth-card">
           <form onsubmit="submitAuthForm(event)">
             ${authState.error ? `<div class="auth-error" role="alert">${ICONS.info}<span>${esc2(authState.error)}</span></div>` : ''}
+            ${showNickname ? `<div class="auth-field auth-field-labeled">
+              <label for="auth-nickname-input">${t('auth_nickname_label')}</label>
+              <input id="auth-nickname-input" type="text" autocomplete="nickname" maxlength="20" placeholder="${t('auth_nickname_ph')}" required>
+            </div>
+            <p class="auth-field-hint">${t('auth_nickname_hint')}</p>` : ''}
             <div class="auth-field">
               <input id="auth-email-input" type="email" autocomplete="email" placeholder="${t('auth_email_ph')}" required>
             </div>
@@ -2814,7 +3018,23 @@ function renderLoginScreen() {
             <button type="button" class="auth-social-btn auth-social-yandex" aria-label="Яндекс ID" title="Яндекс ID" onclick="socialAuthClick('Яндекс ID')">${ICONS.yandex}</button>
             <button type="button" class="auth-social-btn auth-social-telegram" aria-label="Telegram" title="Telegram" onclick="socialAuthClick('Telegram')">${ICONS.telegram}</button>
           </div>
-        </div>
+        </div>`;
+
+  box.innerHTML = `
+    <div class="auth-bg" aria-hidden="true">
+      <div class="lp-bg-fx-day" style="--sky-top:#DCEEFB;--sky-haze:#EAF4FA;--sky-near:#BFE3EA;--sky-far:#DCEEFB;--p:1">${heroDayMistMarkup()}${heroDayCloudsMarkup()}</div>
+      <div class="lp-bg-fx-night">${nightSkyMarkup(140, true)}</div>
+    </div>
+    <div class="auth-topbar">
+      <a href="#" class="lp-logo" onclick="return false;"><span class="mark">${ICONS.logo}</span><span class="text">Admitly</span></a>
+      <button class="auth-close" aria-label="close" onclick="closeLoginScreen()">${ICONS.x}</button>
+    </div>
+    <div class="auth-stage">
+      <div class="auth-box">
+        <div class="auth-mark">${ICONS.logo}</div>
+        <h1 class="auth-title">${t(codeStep ? 'auth_code_title' : (isRegister ? 'auth_register_title' : 'auth_login_title'))}</h1>
+        <p class="auth-sub">${t(codeStep ? 'auth_code_sub' : (isRegister ? 'auth_register_sub' : 'auth_login_sub'), authState.pendingEmail || '')}</p>
+        ${codeStep ? codeHtml : formHtml}
         <div class="auth-switch">
           ${isRegister
       ? `${t('auth_have_account')} <button onclick="setAuthMode('login')">${t('auth_to_login')}</button>`
@@ -2824,14 +3044,20 @@ function renderLoginScreen() {
       </div>
     </div>`;
 
-  mountGoogle(box.querySelector(".google-signin"));
+  if (!codeStep) mountGoogle(box.querySelector(".google-signin"));
   // Prefill email подставляем через DOM, а не интерполяцией в innerHTML:
   // в шаблон попадал бы пользовательский ввод из баннера (guest-email-input),
   // а регулярка email допускает кавычки — value="..." можно было бы «сломать».
   const prefillInput = document.getElementById('auth-email-input');
   if (prefillInput && authState.prefillEmail) prefillInput.value = authState.prefillEmail;
+  if (codeStep) {
+    const codeInput = document.getElementById('auth-code-input');
+    if (codeInput) codeInput.focus();
+    startAuthCodeTimer();
+  } else {
+    stopAuthCodeTimer();
+  }
 }
-
 // Заголовок хиро с маркер-хайлайтом на ключевом слове (RU: "реально", EN: "actually") —
 // текст руками, а не через t(), потому что подсветить нужно конкретное слово внутри фразы,
 // а не всю строку целиком.
@@ -4257,6 +4483,7 @@ function renderOnboarding() {
       </div>
       <div class="field">
         <label>${t('research_label')}</label>
+        <p class="ob-field-hint">${t('research_hint')}</p>
         <div class="slider-row"><input type="range" min="1" max="5" step="1" value="${p.research}" oninput="updateSlider('research',this.value,'val-research',v=>v+'/5')"><div class="slider-val" id="val-research">${p.research}/5</div></div>
       </div>
       <div class="field">
@@ -4376,6 +4603,9 @@ function renderOnboarding() {
   // Анимацию запускаем ПОСЛЕ замера высоты: transform у детей иначе раздувает scrollHeight.
   playObEntrance(isStepChange);
   paintAllRanges(document.getElementById('onboarding'));
+  // Новый шаг всегда открывается сверху. Клики внутри шага (чипы, слайдеры)
+  // сюда не попадают — там позиция скролла должна оставаться на месте.
+  if (isStepChange) requestAnimationFrame(scrollPageTop);
 }
 
 // Красивое появление элементов при составлении профиля. Всё в onboarding
@@ -5109,7 +5339,7 @@ function renderSidebar() {
       <div class="mini-profile">
         <div class="avatar"></div>
         <div>
-          <div class="mini-profile-name">${esc2(majorsLabel(p.majors))}</div>
+          <div class="mini-profile-name">${esc2(state.nickname || majorsLabel(p.majors))}</div>
           <div class="mini-profile-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}</div>
           <div class="mini-profile-sub2">${t('strength_label')}: ${academicStrength(p)}/100${(!p.tests.SAT.taken && !p.tests.ACT.taken) ? ' (GPA only)' : ''}</div>
         </div>
@@ -5124,40 +5354,6 @@ function renderSidebar() {
 // /login, чтобы ошибка/спиннер здесь не задевали оверлей логина (и наоборот),
 // если оба когда-нибудь окажутся в DOM одновременно.
 let accountAuthState = { submitting: false, error: null };
-
-async function submitAccountRegister(e) {
-  e.preventDefault();
-  if (accountAuthState.submitting) return;
-  const email = document.getElementById('account-email-input').value.trim();
-  const password = document.getElementById('account-password-input').value;
-  if (!email || !password) return;
-
-  accountAuthState.submitting = true;
-  accountAuthState.error = null;
-  renderAccount();
-
-  try {
-    const user = await apiAuthRegister(email, password);
-    if (user.sessionToken) saveAuthSession(user.sessionToken);
-    state.guestId = user.guestId || state.guestId;
-    await loadSessionForUser(user.id);
-    accountAuthState.submitting = false;
-  } catch (err) {
-    accountAuthState.submitting = false;
-    accountAuthState.error = err.status === 409
-      ? t('auth_email_exists')
-      : (err.message || t('auth_error_generic'));
-    renderAccount();
-  }
-}
-
-function toggleAccountPasswordVisibility() {
-  const input = document.getElementById('account-password-input');
-  const btn = document.getElementById('account-pw-toggle-btn');
-  const show = input.type === 'password';
-  input.type = show ? 'text' : 'password';
-  btn.innerHTML = show ? ICONS.unlock : ICONS.lockClosed;
-}
 
 /* ---------- "Профиль" на мобильном ----------
    Раньше это был отдельный bottom sheet поверх текущего экрана — открывался
@@ -5177,45 +5373,35 @@ function renderAccount() {
     ? t('account_line', state.email)
     : t('guest_line', state.guestId ? state.guestId.slice(0, 10) : '');
   const strengthLine = `${t('strength_label')}: ${academicStrength(p)}/100${(!p.tests.SAT.taken && !p.tests.ACT.taken) ? ' (GPA only)' : ''}`;
+  // Гостю вместо формы прямо в профиле показываем понятный вход в общий
+  // экран регистрации: там ник, почта, пароль и код подтверждения — один
+  // сценарий на весь сайт, а не две разные формы с разным поведением.
   const guestForm = `
-        <div class="auth-card" style="margin-bottom:18px;">
-          <form onsubmit="submitAccountRegister(event)">
-            ${accountAuthState.error ? `<div class="auth-error" role="alert">${ICONS.info}<span>${esc2(accountAuthState.error)}</span></div>` : ''}
-            <div class="auth-field">
-              <input id="account-email-input" type="email" autocomplete="email" placeholder="${t('auth_email_ph')}" required>
-            </div>
-            <div class="auth-field has-toggle">
-              <input id="account-password-input" type="password" autocomplete="new-password" placeholder="${t('auth_password_ph')}" required minlength="6">
-              <button type="button" class="auth-pw-toggle" id="account-pw-toggle-btn" onclick="toggleAccountPasswordVisibility()" aria-label="toggle password visibility">${ICONS.lockClosed}</button>
-            </div>
-            <button type="submit" class="lp-btn lp-btn-primary auth-submit" ${accountAuthState.submitting ? 'disabled' : ''}>
-              ${accountAuthState.submitting ? t('auth_submitting') : t('auth_submit_register')}
-            </button>
-          </form>
-          <div class="auth-social-divider"><span>${t('auth_or')}</span></div>
-          <div class="auth-social-row">
-            <div class="google-signin"><button type="button" class="auth-social-btn auth-social-google" aria-label="Google" title="Google" onclick="mountGoogle(this.parentElement)">${ICONS.google}</button></div>
-            <button type="button" class="auth-social-btn auth-social-yandex" aria-label="Яндекс ID" title="Яндекс ID" onclick="socialAuthClick('Яндекс ID')">${ICONS.yandex}</button>
-            <button type="button" class="auth-social-btn auth-social-telegram" aria-label="Telegram" title="Telegram" onclick="socialAuthClick('Telegram')">${ICONS.telegram}</button>
-          </div>
+        <div class="account-cta-card">
+          <div class="account-cta-icon">${ICONS.user}</div>
+          <h3>${isRu() ? 'Создай аккаунт' : 'Create your account'}</h3>
+          <p>${isRu()
+      ? 'Выбери ник, подтверди почту кодом из письма — и профиль, лайки и подборка останутся с тобой на любом устройстве.'
+      : 'Pick a nickname and confirm your email with a code — your profile, likes and shortlist follow you across devices.'}</p>
+          <button class="lp-btn lp-btn-primary" style="width:100%;" onclick="showLoginScreen('register')">${t('auth_submit_register')}</button>
         </div>
         <div class="auth-switch" style="margin-bottom:18px;">${t('auth_have_account')} <button onclick="showLoginScreen('login')">${t('auth_to_login')}</button></div>`;
   document.getElementById('content').innerHTML = `
     <div class="content-header">
       <div><h1 class="content-title">${t('nav_account')}</h1></div>
+      <div class="account-prefs">
+        ${langSwitcher()}
+        ${themeSwitcher()}
+      </div>
     </div>
     <div class="auth-stage" style="min-height:55vh;padding:24px 20px;">
       <div class="auth-box">
         <div class="auth-mark">${ICONS.user}</div>
-        <h1 class="auth-title">${esc2(majorsLabel(p.majors))}</h1>
+        <h1 class="auth-title">${esc2(state.nickname || majorsLabel(p.majors))}</h1>
         <p class="auth-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}<br>${strengthLine}</p>
         ${!state.isRegistered ? guestForm : ''}
         ${premiumStatusBlockHtml()}
         <button class="restart-btn account-support-btn" onclick="go('support')">${t('support_title')}</button>
-        <div class="sidebar-foot-row account-lang-theme-row" style="justify-content:center;gap:20px;margin-bottom:14px;">
-          ${langSwitcher()}
-          ${themeSwitcher()}
-        </div>
         <button class="restart-btn" style="width:100%;" onclick="editOnboardingProfile()">${t('edit_profile_link')}</button>
       </div>
     </div>`;
@@ -5621,6 +5807,13 @@ const UNI_SEARCH_ALIASES = {
   'University of Buenos Aires': 'uba universidad de buenos aires буенос айрес'
 };
 let uniSearchIndex;
+/* Поиск по каталогу.
+
+   Раньше совпадение искалось как подстрока во всём тексте строки, и запрос
+   «США» находил… «высшая» (в ы-С-Ш-А-я) — то есть швейцарские и французские
+   вузы, у которых в русском названии есть это слово. Теперь сравниваем
+   по словам: запрос должен совпадать со словом целиком или быть его
+   началом, а многословный запрос — идти подряд (фраза по границам слов). */
 function searchUniversities(query) {
   const q = normalizeUniSearch(query);
   if (!q) return [];
@@ -5633,11 +5826,27 @@ function searchUniversities(query) {
     const { wiki, wiki_ru: wikiRu } = UNI_FACTS[u.id] || {};
     const name = normalizeUniSearch(u.name);
     const alt = normalizeUniSearch([wikiTitle(wiki), wikiTitle(wikiRu), UNI_SEARCH_ALIASES[u.name]].filter(Boolean).join(' '));
-    return { u, name, alt, text: [name, alt, normalizeUniSearch(`${u.city} ${u.country} ${COUNTRY_RU[u.country] || ''}`)].join(' ') };
+    // Популярные разговорные синонимы стран: «Америка», «Англия» — так люди
+    // ищут чаще, чем официальные «США» и «Великобритания».
+    const extra = u.country === 'USA' ? 'америка сша' : u.country === 'UK' ? 'англия британия' : '';
+    const text = [name, alt, normalizeUniSearch(`${u.city} ${u.country} ${COUNTRY_RU[u.country] || ''} ${extra}`)].join(' ');
+    return { u, name, alt, text, padded: ` ${text} `, words: text.split(' ').filter(Boolean) };
   });
-  const terms = q.split(' ');
-  return uniSearchIndex.filter(row => terms.every(word => row.text.includes(word)))
-    .map(row => ({ ...row, rank: row.name === q ? 0 : row.name.startsWith(q) ? 1 : row.name.includes(q) ? 2 : row.alt.includes(q) ? 3 : 4 }))
+  const terms = q.split(' ').filter(Boolean);
+  return uniSearchIndex
+    .filter(row => {
+      // фраза целиком по границам слов («new york», «сша»)
+      if (row.padded.includes(` ${q} `)) return true;
+      // каждое слово запроса — начало какого-то слова в строке («стэнф» -> Stanford)
+      return terms.every(term => row.words.some(w => w.startsWith(term)));
+    })
+    .map(row => {
+      const rank = row.name === q ? 0
+        : row.name.startsWith(q) ? 1
+          : row.words.some(w => w.startsWith(q)) ? 2
+            : row.padded.includes(` ${q} `) ? 3 : 4;
+      return { ...row, rank };
+    })
     .sort((a, b) => a.rank - b.rank || a.u.name.localeCompare(b.u.name));
 }
 function catalogSearchHtml() {
@@ -7417,6 +7626,7 @@ async function loadSessionForUser(userId) {
   state.guestId = user.guestId;
   state.isRegistered = user.isRegistered;
   state.email = user.email;
+  state.nickname = user.nickname || '';
   state.lang = user.lang || state.lang;
   document.documentElement.lang = state.lang;
   state.isPremium = !!user.isPremium;
@@ -7526,6 +7736,9 @@ async function checkPaymentReturn(userId) {
   }
   // Конфиг оплаты {stripe, demo} — фронт рисует честные кнопки Premium.
   loadPaymentsConfig();
+  // Настроена ли отправка писем: от этого зависит, показывать ли шаг с кодом
+  // из письма при регистрации (см. loadAuthConfig в начале файла).
+  loadAuthConfig();
   loadAuthSession(); // Bearer-токен нужен loadSessionForUser ниже (GET /users/{id})
   const saved = loadGuestSession();
   // синхронизируем html lang с языком сессии (переносы слов, a11y)

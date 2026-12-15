@@ -139,6 +139,35 @@ def _m7_social_accounts_are_registered(engine: Engine) -> None:
         conn.commit()
 
 
+def _m8_users_nickname(engine: Engine) -> None:
+    """Ник и подтверждение почты.
+
+    nickname — выбирает пользователь при регистрации (см. /auth/register).
+    email_confirmed — почта доказана кодом из письма; у аккаунтов, созданных
+    до появления подтверждения, ставим True: их адрес уже используется для
+    входа, и «внезапно неподтверждённый» статус только запутал бы.
+    """
+    if not _table_exists(engine, "users"):
+        return
+    _add_column(engine, "users", "nickname", "VARCHAR")
+    _add_column(engine, "users", "email_confirmed", "BOOLEAN DEFAULT FALSE")
+    with engine.connect() as conn:
+        conn.execute(text(
+            "UPDATE users SET email_confirmed = :yes "
+            "WHERE email IS NOT NULL AND (email_confirmed IS NULL OR email_confirmed = :no)"
+        ), {"yes": True, "no": False})
+        conn.commit()
+    index_name = "ix_users_nickname"
+    existing = {i["name"] for i in inspect(engine).get_indexes("users")}
+    if index_name not in existing:
+        try:
+            with engine.connect() as conn:
+                conn.execute(text(f"CREATE INDEX {index_name} ON users (nickname)"))
+                conn.commit()
+        except Exception:  # noqa: BLE001 — индекс не критичен для работы
+            log.warning("migration: could not create %s", index_name)
+
+
 MIGRATIONS = [
     (1, "users: password_hash/home_country/native_lang", _m1_users_profile_columns),
     (2, "swipes: уникальность пары user+university", _m2_swipes_unique),
@@ -147,6 +176,7 @@ MIGRATIONS = [
     (5, "universities: данные для серверного скоринга", _m5_universities_scoring_data),
     (6, "users: majors (мультивыбор)", _m6_users_majors),
     (7, "social_accounts: соцвход — это аккаунт", _m7_social_accounts_are_registered),
+    (8, "users: nickname и подтверждение почты", _m8_users_nickname),
 ]
 
 

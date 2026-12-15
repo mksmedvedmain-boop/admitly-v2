@@ -27,6 +27,15 @@ class User(Base):
     guest_token = Column(String, unique=True, index=True, nullable=True)
     is_guest = Column(Boolean, default=True)  # == !isRegistered на фронте
     email = Column(String, unique=True, nullable=True)
+    # Ник в приложении: выбирает сам пользователь при регистрации. Хранится в
+    # том виде, в каком введён, а уникальность проверяется без учёта регистра
+    # (см. _nickname_taken в main.py). У старых аккаунтов может быть пусто —
+    # тогда интерфейс показывает направление/email.
+    nickname = Column(String, index=True, nullable=True)
+    # email_confirmed: почта доказана кодом из письма. У аккаунтов, созданных
+    # до появления подтверждения, и у соцвхода (провайдер сам ручается за
+    # адрес) считается подтверждённой.
+    email_confirmed = Column(Boolean, default=False)
     # Пароль для /auth/login. None у чистых гостей; выставляется только через
     # POST /auth/register. «Мягкая» email-регистрация (POST /users/{id}/register)
     # пароль не трогает — такой аккаунт сможет задать пароль позже через
@@ -232,6 +241,32 @@ class TelegramLoginUse(Base):
     telegram_id = Column(String, index=True, nullable=False)
     auth_date = Column(Integer, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class EmailCode(Base):
+    """Одноразовый код подтверждения email (регистрация, смена почты).
+
+    Хранится НЕ сам код, а его sha256: утечка БД не даёт возможности
+    подтвердить чужой адрес. Одна активная запись на (email, purpose):
+    повторная отправка перезаписывает код, а не плодит пачку живых кодов.
+
+    payload — черновик регистрации (уже захэшированный пароль, ник, язык,
+    guestId), чтобы между «отправили код» и «ввели код» не держать пароль
+    в открытом виде ни в БД, ни в памяти процесса.
+    """
+    __tablename__ = "email_codes"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    email = Column(String, index=True, nullable=False)
+    purpose = Column(String, default="register", nullable=False)  # "register" | "reset"
+    code_hash = Column(String, nullable=False)                    # sha256(email:code)
+    payload = Column(JSON, default=dict)
+    attempts = Column(Integer, default=0)                         # неверные попытки ввода
+    sent_count = Column(Integer, default=1)                       # сколько раз отправляли
+    created_at = Column(DateTime, default=datetime.utcnow)
+    expires_at = Column(DateTime, nullable=False)
+
+    __table_args__ = (UniqueConstraint("email", "purpose", name="uq_email_codes_email_purpose"),)
 
 
 class SupportMessage(Base):

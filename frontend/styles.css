@@ -2007,13 +2007,43 @@ html[data-theme="dark"] .avatar {
 .partner-name { flex: 1; }
 .partner-link { color: var(--brand-primary); font-weight: 600; white-space: nowrap; }
 
-/* На десктопе .sidebar-foot (в постоянной левой колонке) уже даёт
-   переключатель языка/темы — дублировать его внутри карточки профиля
-   не нужно, только на мобильном, где .sidebar-foot скрыт целиком
-   (@media max-width:760px) и это единственное место для переключателя. */
-@media (min-width:761px) {
-  .account-lang-theme-row { display: none; }
+/* Язык и тема в профиле — компактной парой в шапке экрана (см. renderAccount →
+   .account-prefs). Раньше это была отдельная строка внизу карточки, где
+   переключатель языка выглядел «приклеенным» между кнопками; на десктопе он
+   вдобавок дублировал .sidebar-foot. */
+.account-prefs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
+.account-prefs > * { margin: 0; }
+
+/* Гостю в профиле — карточка «Создай аккаунт» вместо встроенной формы:
+   регистрация одна на весь сайт (ник → почта → код из письма). */
+.account-cta-card {
+  background: var(--brand-surface-2);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+.account-cta-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-primary-100, var(--brand-surface));
+  color: var(--brand-primary);
+}
+.account-cta-icon svg { width: 20px; height: 20px; }
+.account-cta-card h3 { margin: 0 0 6px; font-size: 15.5px; color: var(--brand-ink); }
+.account-cta-card p { margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; color: var(--brand-ink-soft); }
 
 /* ---------- Premium pricing card (см. renderAccount → premiumStatusBlockHtml) ---------- */
 .premium-card {
@@ -8457,6 +8487,75 @@ html[data-theme="dark"] .auth-mark {
   width: 100%;
   margin-top: 4px;
 }
+
+/* ---- Регистрация: ник и код из письма ---- */
+.auth-field-labeled label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--brand-ink-soft);
+  margin-bottom: 6px;
+}
+
+.auth-field-hint {
+  margin: -6px 0 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--brand-ink-faint);
+}
+
+.auth-code-step { text-align: center; }
+
+.auth-code-title {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--brand-ink);
+}
+
+.auth-code-sub {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--brand-ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.auth-code-step .auth-field input {
+  text-align: center;
+  font-size: 22px;
+  letter-spacing: 8px;
+  font-weight: 700;
+  padding: 14px 10px;
+}
+
+.auth-code-hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--brand-ink-faint);
+}
+
+.auth-resend-wait {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--brand-ink-faint);
+}
+
+.auth-link-btn {
+  display: inline-block;
+  margin-top: 14px;
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  color: var(--brand-primary);
+  font-weight: 700;
+  font-size: 13.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.auth-link-btn:hover { text-decoration: underline; }
 
 .auth-submit[disabled] {
   opacity: .65;

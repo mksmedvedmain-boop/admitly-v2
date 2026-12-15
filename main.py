@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import os
@@ -24,6 +25,7 @@ import auth
 import entitlements
 import payments
 import placements
+import mailer
 import social_auth  # noqa: F401 — проверка токенов соцвхода (роут /auth/social)
 import telegram_bot  # бот Admitly: /start, описание сервиса, ссылка на сайт
 from database import Base, engine, get_db
@@ -44,6 +46,36 @@ def _normalize_email(email: str) -> str:
 def _valid_email(email: str) -> bool:
     import re
     return bool(re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email))
+
+
+# ---------------------------------------------------------------- nickname
+# Ник — то, как человека зовут в приложении. Разрешены буквы (латиница и
+# кириллица), цифры, «_», «.», «-»; 3–20 символов. Без пробелов: ник
+# показывается в узких местах интерфейса (сайдбар, карточка профиля).
+NICKNAME_RE = None
+
+
+def _normalize_nickname(nick: str) -> str:
+    return (nick or "").strip().lstrip("@")
+
+
+def _valid_nickname(nick: str) -> bool:
+    import re
+    global NICKNAME_RE
+    if NICKNAME_RE is None:
+        NICKNAME_RE = re.compile(r"^[0-9A-Za-zА-Яа-яЁё_.-]{3,20}$")
+    return bool(NICKNAME_RE.match(nick or ""))
+
+
+def _nickname_taken(db: Session, nickname: str, except_user_id: int = None) -> bool:
+    """Занят ли ник (без учёта регистра)."""
+    from sqlalchemy import func
+    q = db.query(models.User).filter(
+        func.lower(models.User.nickname) == (nickname or "").lower()
+    )
+    if except_user_id is not None:
+        q = q.filter(models.User.id != except_user_id)
+    return db.query(q.exists()).scalar()
 
 
 # ---------------------------------------------------------------- sessions / access control
@@ -250,6 +282,8 @@ def _user_out(user: models.User, session_token: str = None) -> schemas.UserOut:
         guest_id=user.guest_token,
         is_registered=not user.is_guest,
         email=user.email,
+        nickname=user.nickname,
+        email_confirmed=bool(user.email_confirmed),
         lang=user.lang,
         profile=_profile_from_user(user),
         session_token=session_token,
@@ -361,6 +395,12 @@ def auth_register(payload: schemas.AuthRegister, db: Session = Depends(get_db)):
         raise HTTPException(400, "Введи корректный email")
     if len(payload.password) < 6:
         raise HTTPException(400, "Пароль — минимум 6 символов")
+    nickname = _normalize_nickname(payload.nickname or "")
+    if nickname:
+        if not _valid_nickname(nickname):
+            raise HTTPException(400, "Ник: 3–20 символов, буквы, цифры, _ . -")
+        if _nickname_taken(db, nickname):
+            raise HTTPException(409, "Этот ник уже занят — выбери другой")
 
     existing = db.query(models.User).filter(models.User.email == email).first()
 
@@ -405,13 +445,262 @@ def auth_register(payload: schemas.AuthRegister, db: Session = Depends(get_db)):
     user.email = email
     user.password_hash = auth.hash_password(payload.password)
     user.is_guest = False
+    if nickname:
+        user.nickname = nickname
     if payload.lang in ("ru", "en"):
         user.lang = payload.lang
+    # Прямой /auth/register почту не подтверждает: код приходит только через
+    # /auth/register/start → /auth/register/verify. Здесь ставим False, чтобы
+    # статус в БД отражал реальность (а не «подтверждено» по умолчанию).
+    user.email_confirmed = False
     db.flush()  # присваиваем id новой записи до выдачи сессии
     token = _issue_session(db, user.id)
     db.commit()
     db.refresh(user)
     return _user_out(user, session_token=token)
+
+
+# ---------------------------------------------------------------- регистрация с кодом на почту
+# Поток из трёх шагов: start (проверили данные и отправили код) → verify
+# (ввели код, получили аккаунт и сессию). Пока письма не настроены
+# (mailer.is_configured() == False), фронт использует старый прямой
+# /auth/register — сайт продолжает работать без почтовых ключей.
+CODE_MAX_ATTEMPTS = 5          # неверных вводов на один код
+CODE_RESEND_COOLDOWN = 45      # секунд между отправками на один адрес
+CODE_SEND_MAX_PER_HOUR = 12    # писем на один IP в час (антиспам)
+_code_sends: dict = defaultdict(list)  # ip -> [timestamps]
+
+
+def _code_hash(email: str, code: str) -> str:
+    return hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
+
+
+def _code_send_blocked(request: Request) -> bool:
+    ip = _client_ip(request)
+    now = time.monotonic()
+    recent = [ts for ts in _code_sends[ip] if now - ts < 3600]
+    _code_sends[ip] = recent
+    return len(recent) >= CODE_SEND_MAX_PER_HOUR
+
+
+@app.get("/auth/config")
+def auth_config():
+    """Что умеет сервер прямо сейчас — фронт решает по этому флагу, показывать
+    ли шаг с кодом из письма или регистрировать сразу."""
+    return {
+        "emailVerification": mailer.is_configured(),
+        "provider": mailer.provider() or None,
+        "codeTtlMinutes": mailer.CODE_TTL_MINUTES,
+    }
+
+
+def _draft_guest(db: Session, guest_id: str, email: str):
+    """Гостевая сессия, которую «усыновляем» при регистрации.
+
+    Те же ограничения, что у /auth/register: нельзя перезаписать аккаунт,
+    у которого уже есть пароль, и нельзя привязать чужой email.
+    """
+    if not guest_id:
+        return None
+    guest = db.query(models.User).filter(models.User.guest_token == guest_id).first()
+    if guest and guest.password_hash:
+        raise HTTPException(400, "Эта сессия уже привязана к аккаунту — войди")
+    existing = db.query(models.User).filter(models.User.email == email).first()
+    if existing and guest and existing.id != guest.id:
+        raise HTTPException(400, "Этот email уже привязан к другому аккаунту")
+    if existing and existing.password_hash:
+        raise HTTPException(409, "Этот email уже зарегистрирован — войди с паролем")
+    return guest
+
+
+@app.post("/auth/register/start")
+def auth_register_start(payload: schemas.RegisterStart, db: Session = Depends(get_db), request: Request = None):
+    """Шаг 1: проверить данные и отправить код на почту.
+
+    Пароль сразу превращается в PBKDF2-хеш и в открытом виде не сохраняется
+    нигде — ни в БД, ни в ответе. Аккаунт ещё не создан: он появится только
+    после ввода кода.
+    """
+    if not mailer.is_configured():
+        raise HTTPException(503, "Отправка писем не настроена на сервере")
+
+    email = _normalize_email(payload.email)
+    if not _valid_email(email):
+        raise HTTPException(400, "Введи корректный email")
+    if len(payload.password) < 6:
+        raise HTTPException(400, "Пароль — минимум 6 символов")
+    nickname = _normalize_nickname(payload.nickname)
+    if not _valid_nickname(nickname):
+        raise HTTPException(400, "Ник: 3–20 символов, буквы, цифры, _ . -")
+    if _nickname_taken(db, nickname):
+        raise HTTPException(409, "Этот ник уже занят — выбери другой")
+
+    # Проверяем «усыновление» гостя ещё до отправки письма: незачем слать код,
+    # если регистрация всё равно упрётся в чужой аккаунт.
+    _draft_guest(db, payload.guest_id, email)
+
+    if _code_send_blocked(request):
+        raise HTTPException(429, "Слишком много писем. Попробуй позже")
+
+    row = (
+        db.query(models.EmailCode)
+        .filter(models.EmailCode.email == email, models.EmailCode.purpose == "register")
+        .first()
+    )
+    if row and row.created_at and (datetime.utcnow() - row.created_at).total_seconds() < CODE_RESEND_COOLDOWN:
+        left = CODE_RESEND_COOLDOWN - int((datetime.utcnow() - row.created_at).total_seconds())
+        raise HTTPException(429, f"Код уже отправлен. Повторить можно через {max(1, left)} с")
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    draft = {
+        "password_hash": auth.hash_password(payload.password),
+        "nickname": nickname,
+        "lang": payload.lang if payload.lang in ("ru", "en") else "ru",
+        "guest_id": payload.guest_id or None,
+    }
+    expires = datetime.utcnow() + timedelta(minutes=mailer.CODE_TTL_MINUTES)
+
+    if row:
+        row.code_hash = _code_hash(email, code)
+        row.payload = draft
+        row.attempts = 0
+        row.sent_count = (row.sent_count or 0) + 1
+        row.created_at = datetime.utcnow()
+        row.expires_at = expires
+    else:
+        row = models.EmailCode(
+            email=email,
+            purpose="register",
+            code_hash=_code_hash(email, code),
+            payload=draft,
+            attempts=0,
+            sent_count=1,
+            created_at=datetime.utcnow(),
+            expires_at=expires,
+        )
+        db.add(row)
+    db.commit()
+
+    subject, text, html = mailer.verification_email(
+        code, nickname=nickname, lang=draft["lang"]
+    )
+    try:
+        mailer.send(email, subject, text, html)
+    except mailer.MailError as e:
+        logger.warning("verification email failed for %s: %s", email, e)
+        raise HTTPException(502, "Не удалось отправить письмо. Проверь адрес и попробуй ещё раз")
+    _code_sends[_client_ip(request)].append(time.monotonic())
+
+    return {
+        "ok": True,
+        "email": email,
+        "ttlMinutes": mailer.CODE_TTL_MINUTES,
+        "resendAfter": CODE_RESEND_COOLDOWN,
+    }
+
+
+@app.post("/auth/register/verify", response_model=schemas.UserOut)
+def auth_register_verify(payload: schemas.RegisterVerify, db: Session = Depends(get_db)):
+    """Шаг 2: код из письма → аккаунт, сессия и (если была) усыновлённая
+    гостевая сессия со всем прогрессом."""
+    email = _normalize_email(payload.email)
+    code = (payload.code or "").strip()
+    if not _valid_email(email) or not code:
+        raise HTTPException(400, "Введи код из письма")
+
+    row = (
+        db.query(models.EmailCode)
+        .filter(models.EmailCode.email == email, models.EmailCode.purpose == "register")
+        .first()
+    )
+    if not row:
+        raise HTTPException(400, "Код не найден или уже использован. Запроси новый")
+    if row.expires_at and row.expires_at < datetime.utcnow():
+        raise HTTPException(400, "Код истёк. Запроси новый")
+    if (row.attempts or 0) >= CODE_MAX_ATTEMPTS:
+        raise HTTPException(429, "Слишком много попыток. Запроси новый код")
+
+    if not secrets.compare_digest(row.code_hash, _code_hash(email, code)):
+        row.attempts = (row.attempts or 0) + 1
+        db.commit()
+        raise HTTPException(400, "Неверный код. Проверь цифры в письме")
+
+    draft = row.payload or {}
+    guest = _draft_guest(db, draft.get("guest_id"), email)
+
+    existing = db.query(models.User).filter(models.User.email == email).first()
+    if existing and existing.password_hash:
+        db.delete(row)
+        db.commit()
+        raise HTTPException(409, "Этот email уже зарегистрирован — войди с паролем")
+
+    nickname = draft.get("nickname") or ""
+    if nickname and _nickname_taken(db, nickname, except_user_id=existing.id if existing else None):
+        # Пока человек вводил код, ник мог занять кто-то другой.
+        raise HTTPException(409, "Этот ник уже занят — вернись и выбери другой")
+
+    user = existing or guest
+    if user is None:
+        user = models.User(guest_token=str(uuid.uuid4()), is_guest=True)
+        db.add(user)
+
+    user.email = email
+    user.password_hash = draft.get("password_hash") or None
+    user.is_guest = False
+    user.email_confirmed = True
+    if nickname:
+        user.nickname = nickname
+    if draft.get("lang") in ("ru", "en"):
+        user.lang = draft["lang"]
+
+    db.delete(row)
+    db.flush()
+    token = _issue_session(db, user.id)
+    db.commit()
+    db.refresh(user)
+    return _user_out(user, session_token=token)
+
+
+@app.post("/auth/register/resend")
+def auth_register_resend(payload: schemas.RegisterResend, db: Session = Depends(get_db), request: Request = None):
+    """Выслать код ещё раз с тем же черновиком регистрации."""
+    if not mailer.is_configured():
+        raise HTTPException(503, "Отправка писем не настроена на сервере")
+    email = _normalize_email(payload.email)
+    row = (
+        db.query(models.EmailCode)
+        .filter(models.EmailCode.email == email, models.EmailCode.purpose == "register")
+        .first()
+    )
+    if not row:
+        raise HTTPException(400, "Заявка на регистрацию не найдена — заполни форму заново")
+    if _code_send_blocked(request):
+        raise HTTPException(429, "Слишком много писем. Попробуй позже")
+    elapsed = (datetime.utcnow() - row.created_at).total_seconds() if row.created_at else 999
+    if elapsed < CODE_RESEND_COOLDOWN:
+        raise HTTPException(429, f"Повторить можно через {max(1, int(CODE_RESEND_COOLDOWN - elapsed))} с")
+    if (row.sent_count or 0) >= 6:
+        raise HTTPException(429, "Слишком много отправок на этот адрес. Попробуй позже")
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    row.code_hash = _code_hash(email, code)
+    row.attempts = 0
+    row.sent_count = (row.sent_count or 0) + 1
+    row.created_at = datetime.utcnow()
+    row.expires_at = datetime.utcnow() + timedelta(minutes=mailer.CODE_TTL_MINUTES)
+    db.commit()
+
+    draft = row.payload or {}
+    subject, text, html = mailer.verification_email(
+        code, nickname=draft.get("nickname") or "", lang=draft.get("lang") or "ru"
+    )
+    try:
+        mailer.send(email, subject, text, html)
+    except mailer.MailError as e:
+        logger.warning("resend verification email failed for %s: %s", email, e)
+        raise HTTPException(502, "Не удалось отправить письмо. Попробуй ещё раз")
+    _code_sends[_client_ip(request)].append(time.monotonic())
+    return {"ok": True, "resendAfter": CODE_RESEND_COOLDOWN}
 
 
 # ---------------------------------------------------------------- rate limiting (login)
@@ -630,6 +919,10 @@ def auth_social(payload: schemas.SocialLogin, db: Session = Depends(get_db)):
     # «Гость» и кнопку регистрации. Гостевой статус означает отсутствие
     # входа, а не отсутствие email у входа через провайдера.
     user.is_guest = False
+    # Провайдер (Google/Яндекс) сам подтверждает адрес — отдельный код из
+    # письма для такого входа не нужен.
+    if email:
+        user.email_confirmed = True
     if payload.lang in ("ru", "en"):
         user.lang = payload.lang
 

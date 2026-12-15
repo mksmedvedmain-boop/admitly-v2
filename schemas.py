@@ -106,6 +106,10 @@ class UserOut(CamelModel):
     guest_id: Optional[str] = None
     is_registered: bool
     email: Optional[str] = None
+    # Ник, который пользователь выбрал при регистрации. Может быть None у
+    # старых аккаунтов — интерфейс тогда показывает направление/почту.
+    nickname: Optional[str] = None
+    email_confirmed: bool = False
     lang: str
     profile: Profile
     # Выдаётся только /auth/register и /auth/login: непрозрачный токен серверной
@@ -129,8 +133,35 @@ class AuthRegister(CamelModel):
     """
     email: str
     password: str
+    nickname: Optional[str] = None
     lang: str = "ru"
     guest_id: Optional[str] = None
+
+
+class RegisterStart(CamelModel):
+    """POST /auth/register/start — первый шаг регистрации с кодом на почту.
+
+    Черновик аккаунта (ник, почта, хэш пароля) сохраняется на сервере, а на
+    почту уходит 6-значный код. Аккаунт создаётся только после того, как код
+    введён в /auth/register/verify — так адрес действительно принадлежит
+    человеку, а не написан наугад.
+    """
+    email: str
+    password: str
+    nickname: str
+    lang: str = "ru"
+    guest_id: Optional[str] = None
+
+
+class RegisterVerify(CamelModel):
+    """POST /auth/register/verify — код из письма -> готовый аккаунт + сессия."""
+    email: str
+    code: str
+
+
+class RegisterResend(CamelModel):
+    """POST /auth/register/resend — выслать код повторно (с кулдауном)."""
+    email: str
 
 
 class AuthLogin(CamelModel):
