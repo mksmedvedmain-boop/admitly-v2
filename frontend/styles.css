@@ -2958,7 +2958,18 @@ html[data-theme="dark"] .avatar {
 .saved-empty .btn { min-height: 46px; }
 @media (max-height: 610px) { .saved-empty { padding-top: 20px; } }
 .google-signin div:has(> svg) { box-sizing: content-box; }
-.google-signin { width: 46px; height: 46px; display: grid; place-items: center; }
+/* Google Identity Services подменяет нашу кнопку своим iframe 64×44.
+   Без обрезки белый фон iframe вылезает прямоугольником поверх круглых
+   кнопок Яндекса и Telegram. Держим слот круглым и обрезаем всё лишнее. */
+.google-signin {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff;
+}
 
 .empty-state {
   text-align: center;
