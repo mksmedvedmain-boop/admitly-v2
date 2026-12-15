@@ -856,7 +856,7 @@ const STRINGS = {
 
     auth_login_title: "Log in to Admitly", auth_login_sub: "Your profile, likes and shortlist live in your account — pick up on any device.",
     auth_register_title: "Create your account", auth_register_sub: "Keep your progress tied to you so it isn't lost if you switch devices.",
-    auth_email_ph: "you@example.com", auth_password_ph: "Password",
+    auth_email_ph: "you@example.com", auth_password_ph: "Password", auth_or: "or",
     auth_submit_login: "Log in", auth_submit_register: "Create account", auth_submitting: "One sec…",
     auth_no_account: "No account yet?", auth_to_register: "Sign up",
     auth_have_account: "Already have an account?", auth_to_login: "Log in",
@@ -1376,18 +1376,6 @@ function costInfo(u, p) {
 /* Шанс поступления словами (вместо Reach/Target/Likely без пояснений). */
 function chanceLabel(r) {
   return isRu() ? ({ Reach: 'Сложно', Target: 'Реально', Likely: 'Высокий' })[r] || '—' : ({ Reach: 'Reach', Target: 'Target', Likely: 'Likely' })[r] || r;
-}
-/* Свежесть каталога: дата последнего изменения данных (mtime
-   backend/data/universities.json) пробрасывается генератором unidata.js
-   константой CATALOG_UPDATED. Честный бейдж «Каталог обновлён: …»:
-   это дата изменения данных, а не дата ручной сверки цен. */
-function catalogUpdatedLabel() {
-  if (typeof CATALOG_UPDATED === 'undefined' || !CATALOG_UPDATED) return '';
-  const d = new Date(CATALOG_UPDATED + 'T12:00:00');
-  if (isNaN(d)) return '';
-  return isRu()
-    ? 'Каталог обновлён: ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
-    : 'Catalog updated: ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 /* ---- Новый Match Score ----
    Направление 35 · стоимость 25 · шансы 15 · исследования 10 · город/климат/размер 15.
@@ -1988,6 +1976,7 @@ function animatedTextHTML(text) {
   return `<span class="lp-anim-text" data-total="${idx}">${wordsHtml}</span>`;
 }
 
+let __skyGradientSeq = 0;
 function cardScene(u) {
   const base = SKY_BY_CLIMATE[u.climate] || SKY_BY_CLIMATE.Moderate;
   const rnd = seededRand(u.id * 97 + 13);
@@ -2042,9 +2031,13 @@ function cardScene(u) {
       <rect x="150" y="140" width="70" height="50" fill="rgba(255,255,255,0.28)"/>
       <polygon points="150,140 185,110 220,140" fill="rgba(255,255,255,0.28)"/>`;
   }
+  // id градиента должен быть уникальным в документе: один и тот же вуз
+  // рендерится несколько раз (хиро, лента, карточки), и повторяющиеся id
+  // ломали адресацию url(#...) и валидность HTML.
+  const skyGradientId = `sky${++__skyGradientSeq}`;
   return `<svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
-    <defs><linearGradient id="sky${u.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${sky[0]}"/><stop offset="100%" stop-color="${sky[1]}"/></linearGradient></defs>
-    <rect width="400" height="210" fill="url(#sky${u.id})"/>
+    <defs><linearGradient id="${skyGradientId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${sky[0]}"/><stop offset="100%" stop-color="${sky[1]}"/></linearGradient></defs>
+    <rect width="400" height="210" fill="url(#${skyGradientId})"/>
     ${shapes}
   </svg>`;
 }
@@ -2457,6 +2450,12 @@ function setLandingLang(lang) {
   animateLangSwitches(lang);
   setTimeout(() => {
     state.lang = lang;
+    // html lang должен соответствовать языку интерфейса — от него зависят
+    // переносы, проверка орфографии и чтение скринридером (как в setLang).
+    document.documentElement.lang = lang;
+    // Язык лендинга запоминаем в гостевой сессии: иначе после F5
+    // интерфейс молча возвращался к русскому.
+    saveGuestSession();
     renderLanding();
   }, 300);
 }
@@ -3429,7 +3428,7 @@ function renderLanding() {
           <div class="lp-footer-col">
             <h5>${t('footer_contact_title')}</h5>
             <p class="lp-footer-contact-note">${t('footer_contact')}</p>
-            <a href="mailto:vanya.medvedev.11.00@mail.ru">${'vanya.medvedev.11.00@mail.ru'.replace(/@/g, '<wbr>@').replace(/\./g, '.<wbr>')}</a>
+            <a class="lp-footer-mail" href="mailto:vanya.medvedev.11.00@mail.ru">vanya.medvedev.11.00@mail.ru</a>
           </div>
         </div>
         <div class="lp-footer-bottom">
@@ -3879,7 +3878,15 @@ function updateLpMobileCtaBar() {
     const r = ctas.getBoundingClientRect();
     pastHero = r.bottom < 72;
   }
-  const show = mobile && !landingHidden && !loginOpen && !menuOpen && pastHero;
+  // Когда в кадре финальная CTA-секция со своей кнопкой, липкая панель
+  // создаёт вторую такую же кнопку на экране — прячем её.
+  let ctaSectionVisible = false;
+  const ctaSection = landing ? landing.querySelector('.lp-cta-section') : null;
+  if (ctaSection) {
+    const r = ctaSection.getBoundingClientRect();
+    ctaSectionVisible = r.top < window.innerHeight && r.bottom > 0;
+  }
+  const show = mobile && !landingHidden && !loginOpen && !menuOpen && pastHero && !ctaSectionVisible;
   bar.classList.toggle('is-visible', show);
   bar.setAttribute('aria-hidden', show ? 'false' : 'true');
   // одного aria-hidden мало: кнопка внутри остаётся достижимой по Tab и
@@ -6979,7 +6986,7 @@ function renderUniversityDetail() {
         ${c.intlLimited ? `<div class="aid-note">${ICONS.graduation}<span>${ru ? 'Важно: эта помощь — только для граждан страны вуза (или сильно урезана для иностранцев). В твоём расчёте она почти не учитывается, и в подборе вуз не получает за неё баллов.' : 'Important: this aid is for domestic students only (or heavily limited for internationals). Your estimate barely counts it, and matching gives no credit for it.'}</span></div>` : ''}
         ${c.domestic && u.country === 'Russia' ? `<div class="aid-note">${ICONS.graduation}<span>${ru ? 'Для граждан РФ есть бюджетные места: обучение бесплатно, если хватает баллов ЕГЭ. Расчёт выше это учитывает.' : 'Russian citizens can get tuition-free state-funded places with a high enough EGE score. The estimate above includes this.'}</span></div>` : ''}
         ${d ? `<div class="aid-note">${ICONS.graduation}<span>${typoDash(L2(d.aidNote))}</span></div>` : ''}
-        <p class="fine-print">${typoDash(ru ? 'Суммы ориентировочные на 2025–26 учебный год, переведены в доллары. Точные цифры и сроки подачи на помощь — на сайте вуза' : 'Approximate 2025–26 figures in USD. Check exact numbers and aid deadlines on the university website')}${uniSite(u) ? `: <a href="${uniSite(u)}" target="_blank" rel="noopener noreferrer">${uniSite(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')}</a>` : ''}.${catalogUpdatedLabel() ? ' ' + catalogUpdatedLabel() + '.' : ''}</p>
+        <p class="fine-print">${typoDash(ru ? 'Суммы ориентировочные на 2025–26 учебный год, переведены в доллары. Точные цифры и сроки подачи на помощь — на сайте вуза' : 'Approximate 2025–26 figures in USD. Check exact numbers and aid deadlines on the university website')}${uniSite(u) ? `: <a href="${uniSite(u)}" target="_blank" rel="noopener noreferrer">${uniSite(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')}</a>` : ''}.</p>
       </div>`;
   } else {
     tabContent = whyTabHtml(u, p);
