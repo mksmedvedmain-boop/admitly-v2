@@ -28,7 +28,32 @@
 
   <link rel="icon" id="favicon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <meta property="og:image" content="assets/admitly-logo.png">
+
+  <!-- Канонический адрес и превью ссылки. Соцсети и мессенджеры не умеют
+       относительные пути в og:image — картинка должна быть с полным адресом.
+       При переезде на свой домен поменять здесь и в sitemap.xml/robots.txt. -->
+  <link rel="canonical" href="https://admitly-v2.onrender.com/">
+  <meta property="og:url" content="https://admitly-v2.onrender.com/">
+  <meta property="og:image" content="https://admitly-v2.onrender.com/assets/admitly-logo.png">
+  <meta property="og:image:alt" content="Admitly — подбор университетов по твоему профилю">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:image" content="https://admitly-v2.onrender.com/assets/admitly-logo.png">
+
+  <!-- Разметка для поисковиков: что это за сервис и что он бесплатный. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Admitly",
+    "url": "https://admitly-v2.onrender.com/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web",
+    "inLanguage": ["ru", "en"],
+    "description": "Сервис подбора университетов через свайпы: Match Score показывает совпадение с твоим профилем, Admission Reality — шанс поступления по твоим баллам.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
 
   <!-- Onest: кириллица и латиница в одной гарнитуре, геометрия близка к логотипу Admitly.
        Unbounded: дисплейный шрифт для крупных заголовков и числительных (01–04,

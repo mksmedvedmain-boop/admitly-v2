@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Служебные адреса — поисковикам там делать нечего.
+Disallow: /auth/
+Disallow: /swipes
+Disallow: /support
+Disallow: /payments
+
+Sitemap: https://admitly-v2.onrender.com/sitemap.xml
