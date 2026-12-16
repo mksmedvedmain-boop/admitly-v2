@@ -78,7 +78,7 @@ def _m3_auth_sessions_ttl(engine: Engine) -> None:
     """Срок жизни сессий: expires_at (30 дней от created_at для старых записей)."""
     if not _table_exists(engine, "auth_sessions"):
         return
-    _add_column(engine, "auth_sessions", "expires_at", "DATETIME")
+    _add_column(engine, "auth_sessions", "expires_at", "TIMESTAMP")
     with engine.connect() as conn:
         conn.execute(text(
             "UPDATE auth_sessions SET expires_at = created_at "
@@ -187,7 +187,7 @@ def apply(engine: Engine) -> None:
         if not inspector.has_table("schema_migrations"):
             conn.execute(text(
                 "CREATE TABLE schema_migrations ("
-                "version INTEGER PRIMARY KEY, applied_at DATETIME)"
+                "version INTEGER PRIMARY KEY, applied_at TIMESTAMP)"
             ))
             conn.commit()
         applied = {
