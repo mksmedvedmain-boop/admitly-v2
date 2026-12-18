@@ -390,6 +390,9 @@ def match_score(u: University, p: Profile) -> int:
     # сильной ни была программа.
     if c["verdict"] == "no":
         score *= 0.5 + 0.3 * min(1.0, c["budget"] / max(c["net_best"], 1))
+    # Климат — явное желание: вуз с другим климатом уходит вниз подборки.
+    if _pref_list(p.climate) and not _pref_match(p.climate, u.climate):
+        score *= 0.6
     # KAUST — только магистратура/PhD
     if getattr(u, "id", None) == 193 and getattr(p, "degree_level", "") == "bachelor":
         score = min(score, 25)

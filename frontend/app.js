@@ -1505,6 +1505,8 @@ function computeMatch(u, p) {
   let score = m.program * w.program + m.cost * w.cost + m.chance * w.chance + m.research * w.research + (m.prefs || 0) * w.prefs + m.lang * w.lang;
   // Не по карману даже с помощью — вуз уходит вниз подборки, какой бы сильной ни была программа.
   if (c.verdict === 'no') score *= 0.5 + 0.3 * Math.min(1, c.budget / Math.max(c.netBest, 1));
+  // Климат — явное желание: вуз с другим климатом уходит вниз подборки.
+  if (p.climate.length && !p.climate.includes(u.climate)) score *= 0.6;
   if (u.id === 193 && p.degreeLevel === 'bachelor') score = Math.min(score, 25); // KAUST — только магистратура/PhD
   return Math.max(15, Math.min(99, Math.round(score)));
 }
@@ -1836,7 +1838,10 @@ function nextOccurrence(month, day) {
 function estimateDeadline(u) {
   const selective = u.acceptance < 0.2;
   let type, month, day;
-  if (u.continent === 'na') {
+  if (u.country === 'Russia') {
+    // Бакалавриат РФ: приём документов с 20 июня до 25 июля (по ЕГЭ), зачисление в августе.
+    type = 'RD'; month = 6; day = 25;
+  } else if (u.continent === 'na') {
     if (selective) { type = 'ED'; month = 10; day = 1; } // 1 ноября
     else { type = 'RD'; month = 0; day = 1; } // 1 января
   } else if (u.continent === 'eu') {
@@ -1897,7 +1902,7 @@ async function restorePassed(id) {
   state.recentPasses.splice(idx, 1);
   state.disliked = state.disliked.filter(x => x.id !== id);
   state.deck.unshift(u);
-  toast(t('restored_card', u.name));
+  toast(t('restored_card', uN(u)));
   renderDiscover();
 }
 
@@ -2007,7 +2012,7 @@ function marqueeTile(u) {
   // Look up real university by name to get its photo
   const real = UNIVERSITIES.find(x => x.name === u.name);
   const visual = real ? uniVisual(real) : cardScene(u);
-  return `<div class="lp-marquee-tile"><div class="uni-visual-host">${visual}</div><span class="lp-marquee-name">${u.name}</span></div>`;
+  return `<div class="lp-marquee-tile"><div class="uni-visual-host">${visual}</div><span class="lp-marquee-name">${uN(u)}</span></div>`;
 }
 
 // Оборачивает текст для посимвольной scroll-reveal анимации (см.
@@ -3843,7 +3848,7 @@ function landingFeatureCards() {
     ].map((u, i) => `
         <div class="match-list-row" style="cursor:default;">
           <div class="match-thumb uni-visual-host">${uniVisual(UNIVERSITIES.find(x => x.id === u.id) || { id: 30 + i, setting: u.setting, climate: u.climate })}</div>
-          <div class="match-info"><h4>${u.name}</h4><div class="loc">${u.loc}</div></div>
+          <div class="match-info"><h4>${uN(u)}</h4><div class="loc">${u.loc}</div></div>
           <div class="match-score-block"><div class="v">${u.v}%</div><div class="l">Match</div></div>
           <span class="badge badge-${u.badge}">${u.badge}</span>
         </div>`).join('')}
@@ -5733,7 +5738,12 @@ function animateRadar(root) {
    DISCOVER / SWIPE
    ============================================================ */
 /* Названия стран для русского интерфейса. Внутри данных страны хранятся по-английски. */
-const COUNTRY_RU = {"Argentina": "Аргентина", "Australia": "Австралия", "Austria": "Австрия", "Belgium": "Бельгия", "Brazil": "Бразилия", "Canada": "Канада", "Chile": "Чили", "China": "Китай", "Colombia": "Колумбия", "Czech Republic": "Чехия", "Denmark": "Дания", "Egypt": "Египет", "Estonia": "Эстония", "Finland": "Финляндия", "France": "Франция", "Germany": "Германия", "Ghana": "Гана", "Hong Kong": "Гонконг", "India": "Индия", "Indonesia": "Индонезия", "Ireland": "Ирландия", "Israel": "Израиль", "Italy": "Италия", "Japan": "Япония", "Kazakhstan": "Казахстан", "Kenya": "Кения", "Lebanon": "Ливан", "Lithuania": "Литва", "Malaysia": "Малайзия", "Mexico": "Мексика", "Morocco": "Марокко", "Netherlands": "Нидерланды", "New Zealand": "Новая Зеландия", "Norway": "Норвегия", "Philippines": "Филиппины", "Poland": "Польша", "Portugal": "Португалия", "Russia": "Россия", "Saudi Arabia": "Саудовская Аравия", "Singapore": "Сингапур", "South Africa": "ЮАР", "South Korea": "Южная Корея", "Spain": "Испания", "Sweden": "Швеция", "Switzerland": "Швейцария", "Taiwan": "Тайвань", "Thailand": "Таиланд", "Turkey": "Турция", "UAE": "ОАЭ", "UK": "Великобритания", "USA": "США", "Uganda": "Уганда", "Vietnam": "Вьетнам"};
+const COUNTRY_RU = {"Argentina": "Аргентина", "Australia": "Австралия", "Austria": "Австрия", "Belgium": "Бельгия", "Brazil": "Бразилия", "Canada": "Канада", "Chile": "Чили", "China": "Китай", "Colombia": "Колумбия", "Czech Republic": "Чехия", "Denmark": "Дания", "Egypt": "Египет", "Estonia": "Эстония", "Finland": "Финляндия", "France": "Франция", "Germany": "Германия", "Ghana": "Гана", "Hong Kong": "Гонконг", "India": "Индия", "Indonesia": "Индонезия", "Ireland": "Ирландия", "Israel": "Израиль", "Italy": "Италия", "Japan": "Япония", "Kazakhstan": "Казахстан", "Kenya": "Кения", "Lebanon": "Ливан", "Lithuania": "Литва", "Malaysia": "Малайзия", "Mexico": "Мексика", "Morocco": "Марокко", "Netherlands": "Нидерланды", "New Zealand": "Новая Зеландия", "Norway": "Норвегия", "Nigeria": "Нигерия", "Peru": "Перу", "Greece": "Греция", "Philippines": "Филиппины", "Poland": "Польша", "Portugal": "Португалия", "Russia": "Россия", "Saudi Arabia": "Саудовская Аравия", "Singapore": "Сингапур", "South Africa": "ЮАР", "South Korea": "Южная Корея", "Spain": "Испания", "Sweden": "Швеция", "Switzerland": "Швейцария", "Taiwan": "Тайвань", "Thailand": "Таиланд", "Turkey": "Турция", "UAE": "ОАЭ", "UK": "Великобритания", "USA": "США", "Uganda": "Уганда", "Vietnam": "Вьетнам"};
+/* Названия вузов и городов для русского интерфейса (остальные остаются как в каталоге). */
+const UNI_NAME_RU = {187: "МГУ имени М. В. Ломоносова", 276: "МФТИ", 277: "НИУ ВШЭ", 278: "Университет ИТМО", 279: "Санкт-Петербургский государственный университет", 280: "Новосибирский государственный университет", 281: "Томский государственный университет", 282: "МГТУ имени Н. Э. Баумана", 283: "Университет Иннополис", 370: "Уральский федеральный университет", 371: "Казанский федеральный университет", 372: "Томский политехнический университет", 373: "НИЯУ МИФИ", 374: "РУДН", 375: "СПбПУ Петра Великого", 284: "Назарбаев Университет", 285: "КазНУ имени аль-Фараби", 394: "Сатпаев Университет"};
+const CITY_RU = {"Dolgoprudny": "Долгопрудный", "Moscow": "Москва", "Saint Petersburg": "Санкт-Петербург", "Novosibirsk": "Новосибирск", "Tomsk": "Томск", "Innopolis": "Иннополис", "Yekaterinburg": "Екатеринбург", "Kazan": "Казань", "Astana": "Астана", "Almaty": "Алматы", "London": "Лондон", "Paris": "Париж", "Berlin": "Берлин", "Munich": "Мюнхен", "Zurich": "Цюрих", "Vienna": "Вена", "Prague": "Прага", "Warsaw": "Варшава", "Rome": "Рим", "Milan": "Милан", "Madrid": "Мадрид", "Barcelona": "Барселона", "Lisbon": "Лиссабон", "Athens": "Афины", "Amsterdam": "Амстердам", "Brussels": "Брюссель", "Copenhagen": "Копенгаген", "Stockholm": "Стокгольм", "Oslo": "Осло", "Helsinki": "Хельсинки", "Dublin": "Дублин", "Edinburgh": "Эдинбург", "Geneva": "Женева", "Lausanne": "Лозанна", "Bern": "Берн", "Tallinn": "Таллин", "Tartu": "Тарту", "Vilnius": "Вильнюс", "Oxford": "Оксфорд", "Cambridge": "Кембридж", "Manchester": "Манчестер", "Glasgow": "Глазго", "Hamburg": "Гамбург", "Frankfurt": "Франкфурт", "Cologne": "Кёльн", "Heidelberg": "Гейдельберг", "Dresden": "Дрезден", "Delft": "Делфт", "Leiden": "Лейден", "Utrecht": "Утрехт", "Rotterdam": "Роттердам", "Lima": "Лима", "Istanbul": "Стамбул", "Ankara": "Анкара", "Tokyo": "Токио", "Kyoto": "Киото", "Osaka": "Осака", "Seoul": "Сеул", "Beijing": "Пекин", "Shanghai": "Шанхай", "Hong Kong": "Гонконг", "Singapore": "Сингапур", "Taipei": "Тайбэй", "Bangkok": "Бангкок", "Hanoi": "Ханой", "Kuala Lumpur": "Куала-Лумпур", "Delhi": "Дели", "New Delhi": "Нью-Дели", "Mumbai": "Мумбаи", "Bengaluru": "Бангалор", "Chennai": "Ченнаи", "Dubai": "Дубай", "Abu Dhabi": "Абу-Даби", "Riyadh": "Эр-Рияд", "Tel Aviv": "Тель-Авив", "Jerusalem": "Иерусалим", "Cairo": "Каир", "Cape Town": "Кейптаун", "Johannesburg": "Йоханнесбург", "Nairobi": "Найроби", "Rabat": "Рабат", "Sydney": "Сидней", "Melbourne": "Мельбурн", "Brisbane": "Брисбен", "Perth": "Перт", "Canberra": "Канберра", "Auckland": "Окленд", "Wellington": "Веллингтон", "Toronto": "Торонто", "Montreal": "Монреаль", "Vancouver": "Ванкувер", "Ottawa": "Оттава", "New York": "Нью-Йорк", "Boston": "Бостон", "Los Angeles": "Лос-Анджелес", "San Francisco": "Сан-Франциско", "Chicago": "Чикаго", "Seattle": "Сиэтл", "Washington, D.C.": "Вашингтон", "Washington": "Вашингтон", "Houston": "Хьюстон", "Philadelphia": "Филадельфия", "Miami": "Майами", "Atlanta": "Атланта", "Mexico City": "Мехико", "Buenos Aires": "Буэнос-Айрес", "Santiago": "Сантьяго", "Bogotá": "Богота", "São Paulo": "Сан-Паулу", "Rio de Janeiro": "Рио-де-Жанейро", "Kraków": "Краков", "Wrocław": "Вроцлав", "Naples": "Неаполь", "Turin": "Турин", "Padua": "Падуя", "Bologna": "Болонья", "Marseille": "Марсель", "Strasbourg": "Страсбург", "Gothenburg": "Гётеборг", "Uppsala": "Уппсала", "Lund": "Лунд", "Aarhus": "Орхус", "Ghent": "Гент", "Leuven": "Лёвен", "Basel": "Базель", "Porto": "Порту", "Valencia": "Валенсия", "Innsbruck": "Инсбрук", "Graz": "Грац", "Brno": "Брно", "Stanford": "Стэнфорд", "Princeton": "Принстон", "New Haven": "Нью-Хейвен", "Berkeley": "Беркли", "Pasadena": "Пасадина"};
+function uN(u) { return (state && state.lang === 'ru' && u && UNI_NAME_RU[u.id]) || (u && u.name); }
+function uC(u) { return (state && state.lang === 'ru' && u && CITY_RU[u.city]) || (u && u.city); }
 function cName(c) { return (state && state.lang === 'ru' && COUNTRY_RU[c]) || c; }
 
 /* Skeleton-заглушка для .hero-card-stack на время GET /universities (finishOnboarding /
@@ -5825,11 +5835,11 @@ function searchUniversities(query) {
   uniSearchIndex ||= UNIVERSITIES.map(u => {
     const { wiki, wiki_ru: wikiRu } = UNI_FACTS[u.id] || {};
     const name = normalizeUniSearch(u.name);
-    const alt = normalizeUniSearch([wikiTitle(wiki), wikiTitle(wikiRu), UNI_SEARCH_ALIASES[u.name]].filter(Boolean).join(' '));
+    const alt = normalizeUniSearch([UNI_NAME_RU[u.id], CITY_RU[u.city], wikiTitle(wiki), wikiTitle(wikiRu), UNI_SEARCH_ALIASES[u.name]].filter(Boolean).join(' '));
     // Популярные разговорные синонимы стран: «Америка», «Англия» — так люди
     // ищут чаще, чем официальные «США» и «Великобритания».
     const extra = u.country === 'USA' ? 'америка сша' : u.country === 'UK' ? 'англия британия' : '';
-    const text = [name, alt, normalizeUniSearch(`${u.city} ${u.country} ${COUNTRY_RU[u.country] || ''} ${extra}`)].join(' ');
+    const text = [name, alt, normalizeUniSearch(`${uC(u)} ${u.country} ${COUNTRY_RU[u.country] || ''} ${extra}`)].join(' ');
     return { u, name, alt, text, padded: ` ${text} `, words: text.split(' ').filter(Boolean) };
   });
   const terms = q.split(' ').filter(Boolean);
@@ -5892,7 +5902,7 @@ function mountCatalogSearch() {
     results = rows.slice(0, 8).map(({ u }) => u);
     list.innerHTML = results.map(u => `<li id="uni-result-${u.id}" role="option" aria-selected="false" data-uni-id="${u.id}">
       <span class="discover-mini-photo uni-visual-host">${uniVisual(u)}</span>
-      <span class="discover-result-copy"><strong>${esc2(u.name)}</strong><small>${esc2(u.city)}, ${esc2(cName(u.country))}</small></span>
+      <span class="discover-result-copy"><strong>${esc2(uN(u))}</strong><small>${esc2(uC(u))}, ${esc2(cName(u.country))}</small></span>
       <span class="discover-result-arrow" aria-hidden="true">↗</span>
     </li>`).join('');
     list.scrollTop = 0;
@@ -5942,7 +5952,7 @@ function upcomingUniversitiesHtml(deck) {
     <p>${ru ? 'Можно открыть вуз, не листая карточки.' : 'Open a university without swiping through the deck.'}</p>
     ${deck.slice(1, 4).map(u => `<button type="button" onclick="viewUniversity(${u.id}, 'discover')">
       <span class="discover-mini-photo uni-visual-host">${uniVisual(u)}</span>
-      <span class="discover-result-copy"><strong>${esc2(u.name)}</strong><small>${esc2(cName(u.country))} · ${u._match}% ${ru ? 'совпадение' : 'match'}</small></span>
+      <span class="discover-result-copy"><strong>${esc2(uN(u))}</strong><small>${esc2(cName(u.country))} · ${u._match}% ${ru ? 'совпадение' : 'match'}</small></span>
       <span class="discover-result-arrow" aria-hidden="true">↗</span>
     </button>`).join('')}
   </aside>`;
@@ -5979,8 +5989,8 @@ function renderDiscover() {
         <div class="hero-badge badge-${u._reality}">${state.lang === 'ru' ? 'Шанс' : 'Chance'}: ${chanceLabel(u._reality)}</div>
         ${isTop ? `<div class="swipe-stamp like" id="stamp-like">LIKE</div><div class="swipe-stamp nope" id="stamp-nope">NOPE</div>` : ''}
         <div class="hero-card-content">
-          <h3>${u.name}</h3>
-          <p class="hero-card-loc"><span class="loc-icon">${ICONS.pin}</span>${u.city}, ${cName(u.country)}${uniFactsLine(u) ? ' · ' + uniFactsLine(u) : ''}</p>
+          <h3>${uN(u)}</h3>
+          <p class="hero-card-loc"><span class="loc-icon">${ICONS.pin}</span>${uC(u)}, ${cName(u.country)}${uniFactsLine(u) ? ' · ' + uniFactsLine(u) : ''}</p>
           ${grantBadge(u)}
           <p class="hero-card-tagline">${uniTagline(u)}</p>
           <ul class="hero-card-points">
@@ -6145,7 +6155,7 @@ async function doSwipe(direction, velocity) {
       // тап/клик по одной карточке мог продублировать её в state.liked с тем
       // же id и сломать Application Tracker (см. фикс в init()).
       if (!state.liked.some(x => x.id === u.id)) state.liked.push(u);
-      toast(t('added_to_matches', u.name));
+      toast(t('added_to_matches', uN(u)));
     }
     else {
       state.disliked.push(u); // локальный счётчик "passed" для DNA-статистики — на бэке отдельного эндпоинта под него нет
@@ -6181,7 +6191,7 @@ async function undoSwipe() {
     state.deck = state.deck.filter(x => x.id !== u.id);
     state.deck.unshift(u);
     state.returningId = u.id;
-    toast(state.lang === 'ru' ? `Вернули: ${u.name}` : `Restored: ${u.name}`);
+    toast(state.lang === 'ru' ? `Вернули: ${uN(u)}` : `Restored: ${uN(u)}`);
   } catch (e) {
     // Preserve history so the same undo can be retried.
   } finally {
@@ -6303,7 +6313,7 @@ function doExportCalendar() {
     roadmapMilestones(meta).forEach(m => {
       if (m.key !== 'submit' && entry.checklist[m.key]) return;
       if (m.date < today) return;
-      const title = m.key === 'submit' ? `${u.name}: ${deadlineTypeLabel(meta.type)} (≈)` : `${u.name}: ${t('roadmap_' + m.key)}`;
+      const title = m.key === 'submit' ? `${uN(u)}: ${deadlineTypeLabel(meta.type)} (≈)` : `${uN(u)}: ${t('roadmap_' + m.key)}`;
       L.push('BEGIN:VEVENT', `UID:admitly-${u.id}-${m.key}-${icsDate(m.date)}@admitly`, `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${icsDate(m.date)}`, `DTEND;VALUE=DATE:${icsDate(new Date(m.date.getTime() + 86400000))}`,
         `SUMMARY:${icsEscape(title)}`, `DESCRIPTION:${icsEscape(t('cal_note'))}`);
@@ -6345,7 +6355,7 @@ function buildUniPdf(uniId) {
 <html lang="${state.lang}">
 <head>
 <meta charset="utf-8">
-<title>Admitly — ${esc(u.name)}</title>
+<title>Admitly — ${esc(uN(u))}</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -6381,8 +6391,8 @@ function buildUniPdf(uniId) {
   <div class="brand">Admit<i>ly</i></div>
   <div class="date">${new Date().toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
 </header>
-<h1>${esc(u.name)}</h1>
-<p class="loc">${esc(u.city)}, ${esc(cName(u.country))}${site ? ' · <span class="site">' + esc(site.replace(/^https?:\/\//, '')) + '</span>' : ''}</p>
+<h1>${esc(uN(u))}</h1>
+<p class="loc">${esc(uC(u))}, ${esc(cName(u.country))}${site ? ' · <span class="site">' + esc(site.replace(/^https?:\/\//, '')) + '</span>' : ''}</p>
 <div class="hero">
   <div class="pill p-match"><span class="s">${ru ? 'Совпадение' : 'Match'}</span>${match}%</div>
   <div class="pill p-${reality.toLowerCase()}"><span class="s">${ru ? 'Шанс' : 'Chance'}</span>${esc(chanceLabel(reality))}</div>
@@ -6477,7 +6487,7 @@ async function renderSharedView(token) {
     const rows = (r.matches || []).map(u => `
       <div class="match-list-row" style="cursor:default;">
         <div class="match-thumb uni-visual-host">${uniVisual(u)}</div>
-        <div class="match-info"><h4>${esc2(u.name)}</h4><div class="loc">${esc2(u.city)}, ${esc2(cName(u.country))}</div></div>
+        <div class="match-info"><h4>${esc2(uN(u))}</h4><div class="loc">${esc2(uC(u))}, ${esc2(cName(u.country))}</div></div>
         <div class="match-score-block"><div class="v">${u.matchScore}%</div><div class="l">${state.lang === 'ru' ? 'совпадение' : 'match'}</div></div>
         <span class="badge badge-${u.admissionReality}">${chanceLabel(u.admissionReality)}</span>
       </div>`).join('');
@@ -6512,13 +6522,13 @@ function apCardHtml(r, idx, flash) {
   const pct = Math.round(done / TRACKER_DOCS.length * 100);
   return `
   <article class="ap-card ${flash === u.id + ':card' ? 'flash-land' : ''}" style="--i:${idx}">
-    <button class="ap-media uni-visual-host" onclick="viewUniversity(${u.id})" aria-label="${esc2(u.name)}">
+    <button class="ap-media uni-visual-host" onclick="viewUniversity(${u.id})" aria-label="${esc2(uN(u))}">
       ${uniVisual(u)}
       <span class="ap-cover-badge k-${u._reality}">${chanceLabel(u._reality)}</span>
     </button>
     <div class="ap-body">
-      <h3 class="ap-name" onclick="viewUniversity(${u.id})">${esc2(u.name)}</h3>
-      <p class="ap-loc">${esc2(u.city)}, ${esc2(cName(u.country))}</p>
+      <h3 class="ap-name" onclick="viewUniversity(${u.id})">${esc2(uN(u))}</h3>
+      <p class="ap-loc">${esc2(uC(u))}, ${esc2(cName(u.country))}</p>
       ${active
         ? `<div class="ap-dl u-${urgencyClass(meta.daysLeft)}">
              <span class="ap-k">${ru ? 'Дедлайн' : 'Deadline'}</span>
@@ -6568,7 +6578,7 @@ function appRailHtml(rows) {
         <li class="u-${urgencyClass(r.meta.daysLeft)}">
           <button class="rd-open" onclick="viewUniversity(${r.u.id})">
             <span class="rd-date">${fmtDeadlineDate(r.meta.date)}</span>
-            <span class="rd-body"><b>${esc2(r.u.name)}</b><span>${shortDays(r.meta.daysLeft)} · ${deadlineTypeLabel(r.meta.type)}</span></span>
+            <span class="rd-body"><b>${esc2(uN(r.u))}</b><span>${shortDays(r.meta.daysLeft)} · ${deadlineTypeLabel(r.meta.type)}</span></span>
           </button>
         </li>`).join('')}</ul>`
         : `<p class="rail-empty">${ru ? 'Активных заявок нет — все поданы.' : 'No active applications — everything is submitted.'}</p>`}
@@ -6586,7 +6596,7 @@ function appRailHtml(rows) {
       <h4 class="rail-title">${ru ? 'Следующие шаги' : 'Next actions'}</h4>
       ${next.length ? `<ul class="rail-next">${next.map(a => `
         <li>
-          <span class="rn-u">${esc2(a.u.name)}</span>
+          <span class="rn-u">${esc2(uN(a.u))}</span>
           <span class="rn-a">${t('roadmap_' + a.key)} · ${ru ? 'до ' : 'by '}${fmtDeadlineDate(a.date)}</span>
         </li>`).join('')}</ul>`
         : `<p class="rail-empty">${ru ? 'Всё по чек-листу закрыто.' : 'Everything on the checklist is done.'}</p>`}
@@ -6603,7 +6613,7 @@ function trackerSummaryHtml(rows) {
   return `<div class="app-summary">
     <div class="app-sum-item"><span>${ru ? 'Подготовка' : 'Preparation'}</span><b>${ready}%</b></div>
     <div class="app-sum-item ${next ? 'u-' + urgencyClass(next.meta.daysLeft) : ''}"><span>${ru ? 'Ближайший дедлайн' : 'Next deadline'}</span>
-      <b>${next ? `${fmtDeadlineDate(next.meta.date)} <small>${next.u.name}</small>` : (ru ? 'нет' : 'none')}</b></div>
+      <b>${next ? `${fmtDeadlineDate(next.meta.date)} <small>${uN(next.u)}</small>` : (ru ? 'нет' : 'none')}</b></div>
     <div class="app-sum-item"><span>${ru ? 'В работе' : 'Active'}</span><b>${active.length} ${ru ? 'из' : 'of'} ${rows.length}</b></div>
   </div>`;
 }
@@ -6719,7 +6729,7 @@ function renderRoadmap() {
       <div class="sn">
       ${next ? `<section class="sn-next">
         <div class="sn-next-l"><span class="sn-kicker">${ru ? 'Следующий шаг' : 'Next step'}</span>
-          <b>${typoDash(t('act_' + next.key) + ' — ' + next.u.name)}</b>
+          <b>${typoDash(t('act_' + next.key) + ' — ' + uN(next.u))}</b>
           <span class="sn-due ${next.daysTo < 0 ? 'late' : ''}">${next.daysTo < 0 ? t('due_late') : (next.daysTo === 0 ? t('due_today') : t('due_by', fmtDeadlineDate(next.date)))}</span></div>
         <button class="sn-done-btn" onclick="${next.key === 'submit' ? `trackerSetStatusFlash(${next.u.id},'submitted')` : `trackerToggleDoc(${next.u.id},'${next.key}')`}">${ICONS.check}<span>${ru ? 'Готово' : 'Done'}</span></button>
       </section>` : `<p class="sn-allgood">${t('season_focus_empty')}</p>`}
@@ -6732,7 +6742,7 @@ function renderRoadmap() {
             return `<article class="sn-row u-${urgencyClass(r.meta.daysLeft)}">
               <div class="sn-date"><b>${r.meta.date.getDate()}</b><span>${deadlineTypeLabel(r.meta.type)}</span></div>
               <div class="sn-main">
-                <div class="sn-uni" onclick="viewUniversity(${r.u.id})"><span class="sn-thumb uni-visual-host">${uniVisual(r.u)}</span><div><h4>${r.u.name}</h4><span>${t('days_left', r.meta.daysLeft)} · ${ru ? 'готово' : 'done'} ${doneN} ${ru ? 'из' : 'of'} ${ms.length}</span></div></div>
+                <div class="sn-uni" onclick="viewUniversity(${r.u.id})"><span class="sn-thumb uni-visual-host">${uniVisual(r.u)}</span><div><h4>${uN(r.u)}</h4><span>${t('days_left', r.meta.daysLeft)} · ${ru ? 'готово' : 'done'} ${doneN} ${ru ? 'из' : 'of'} ${ms.length}</span></div></div>
                 <div class="sn-steps">${ms.map(m => { const d = stepDone(r, m.key); const late = !d && m.date < today; return `<button class="sn-step ${d ? 'done' : ''} ${late ? 'late' : ''} ${flash === r.u.id + ':' + m.key ? 'flash' : ''}" aria-pressed="${d}" onclick="${stepClick(r, m.key)}"><span class="dc-box">${ICONS.check}</span><span>${t('roadmap_' + m.key)}</span><small>${d ? (ru ? 'готово' : 'done') : (late ? (ru ? 'просрочено' : 'overdue') : (ru ? 'до ' : 'by ') + fmtDeadlineDate(m.date))}</small></button>`; }).join('')}</div>
               </div>
             </article>`;
@@ -6807,7 +6817,7 @@ function renderPremium() {
   ];
   const insightRows = shown.map(r => `
     <li class="pm-row" ${on ? `onclick="viewUniversity(${r.u.id})"` : ''}>
-      <span class="pm-row-name">${r.u.name}</span>
+      <span class="pm-row-name">${uN(r.u)}</span>
       <span class="pm-row-move"><span class="badge badge-${r.from}">${chanceLabel(r.from)}</span>${ICONS.arrowRight}<span class="badge badge-${r.to}">${chanceLabel(r.to)}</span></span>
       <span class="pm-row-need">${r.unit === 'GPA' ? '+' + r.delta.toFixed(2) + ' GPA' : '+' + r.delta + ' ' + r.unit}</span>
     </li>`).join('');
@@ -6942,7 +6952,7 @@ function likedCardHtml(u, idx) {
   const tags = academicTags(u);
   return `
     <article class="lk-card reveal" style="--i:${idx}" tabindex="0" role="button"
-      aria-label="${esc2(u.name)}"
+      aria-label="${esc2(uN(u))}"
       onclick="viewUniversity(${u.id})"
       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();viewUniversity(${u.id});}">
       <div class="lk-media uni-visual-host">
@@ -6951,10 +6961,10 @@ function likedCardHtml(u, idx) {
       </div>
       <div class="lk-body">
         <div class="lk-top">
-          <h3 class="lk-name">${esc2(u.name)}</h3>
+          <h3 class="lk-name">${esc2(uN(u))}</h3>
           <span class="lk-reality k-${u._reality}">${chanceLabel(u._reality)}</span>
         </div>
-        <p class="lk-loc">${esc2(u.city)}, ${esc2(cName(u.country))}${uniFactsLine(u) ? ' · ' + esc2(uniFactsLine(u)) : ''}</p>
+        <p class="lk-loc">${esc2(uC(u))}, ${esc2(cName(u.country))}${uniFactsLine(u) ? ' · ' + esc2(uniFactsLine(u)) : ''}</p>
         ${tags.length ? `<div class="lk-tags">${tags.map(k => `<span class="lk-tag">${dirLabel(k)}</span>`).join('')}</div>` : ''}
         <div class="lk-foot">
           ${grantBadge(u)}
@@ -7145,7 +7155,7 @@ function renderUniversityDetail() {
       <div class="info-block reveal">
         <h4>${t('snapshot')}</h4>
         <div class="kv-grid">
-          <div class="kv"><div class="k">${t('location_kv')}</div><div class="v">${u.city}, ${cName(u.country)}</div></div>
+          <div class="kv"><div class="k">${t('location_kv')}</div><div class="v">${uC(u)}, ${cName(u.country)}</div></div>
           <div class="kv"><div class="k">${t('setting_kv')}</div><div class="v">${trv('setting', u.setting)}</div></div>
           <div class="kv"><div class="k">${t('size_kv')}</div><div class="v">${trv('size', u.size)}</div></div>
           <div class="kv"><div class="k">${t('climate_kv')}</div><div class="v">${trv('climate', u.climate)}</div></div>
@@ -7225,8 +7235,8 @@ function renderUniversityDetail() {
     <div class="ud-photo uni-visual-host">${uniVisual(u, true)}</div>
     <header class="ud-head">
       <div class="ud-head-l">
-        <p class="ud-loc">${u.city}, ${cName(u.country)}${factsLine ? ' · ' + factsLine : ''}</p>
-        <h1>${u.name}</h1>
+        <p class="ud-loc">${uC(u)}, ${cName(u.country)}${factsLine ? ' · ' + factsLine : ''}</p>
+        <h1>${uN(u)}</h1>
         ${d ? `<p class="ud-tag">${L2(d.tag)}</p>` : ''}
         ${grantBadge(u)}
       </div>
