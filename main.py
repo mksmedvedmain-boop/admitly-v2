@@ -6,7 +6,7 @@ import time
 import uuid
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
-from typing import List
+from typing import List, Optional
 
 import secrets
 
@@ -895,6 +895,35 @@ def telegram_health():
     return telegram_bot.health()
 
 
+def _sanitize_nick(raw: str) -> str:
+    import re
+    s = re.sub(r"[^0-9A-Za-zА-Яа-яЁё_.-]", "", (raw or "").replace(" ", "_"))
+    return s[:20]
+
+
+def _assign_social_nickname(db: Session, user: models.User, payload, email) -> Optional[str]:
+    """Ник по умолчанию при соцвходе: username Telegram (или имя), для Google — часть почты.
+    Если желаемый ник занят, ставим свободный вариант и возвращаем желаемый —
+    фронт предложит выбрать другой."""
+    if user.nickname:
+        return None
+    tg = payload.telegram_data or {}
+    wanted = _sanitize_nick(tg.get("username") or tg.get("first_name") or (email or "").split("@")[0])
+    if len(wanted) < 3:
+        wanted = f"user{user.id}"
+    if not _nickname_taken(db, wanted, except_user_id=user.id):
+        user.nickname = wanted
+        return None
+    for i in range(1, 100):
+        cand = f"{wanted[:16]}_{i}"
+        if not _nickname_taken(db, cand, except_user_id=user.id):
+            user.nickname = cand
+            break
+    else:
+        user.nickname = f"user{user.id}"
+    return wanted
+
+
 @app.post("/auth/social", response_model=schemas.UserOut)
 def auth_social(payload: schemas.SocialLogin, db: Session = Depends(get_db)):
     """Вход через Google/Яндекс/Telegram — с серверной проверкой токена.
@@ -981,10 +1010,13 @@ def auth_social(payload: schemas.SocialLogin, db: Session = Depends(get_db)):
             email=email,
         ))
 
+    conflict = _assign_social_nickname(db, user, payload, email)
     token = _issue_session(db, user.id)
     db.commit()
     db.refresh(user)
-    return _user_out(user, session_token=token)
+    out = _user_out(user, session_token=token)
+    out.nickname_conflict = conflict
+    return out
 
 
 @app.get("/users/{user_id}", response_model=schemas.UserOut)

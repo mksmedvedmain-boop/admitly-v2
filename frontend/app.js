@@ -78,6 +78,9 @@ const ICONS = {
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 3.9M15.4 6.6L8.6 10.5"/></svg>',
   compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
   laptop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>',
+  pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
   cog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18 6l-1.7 1.7M7.7 16.3 6 18M18 18l-1.7-1.7M7.7 7.7 6 6"/></svg>',
   sigma: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4H6l6 8-6 8h12"/></svg>',
@@ -2829,6 +2832,12 @@ async function completeSocialLogin({ provider, token, telegramData }) {
     state.guestId = user.guestId || state.guestId;
     toast(t('auth_social_ok').replace('{provider}', socialProviderName(provider)));
     await loadSessionForUser(user.id);
+    if (user.nicknameConflict) {
+      openSettings('account');
+      settingsState.editNick = true;
+      settingsState.err = (state.lang === 'ru' ? `Ник «${user.nicknameConflict}» уже занят, мы поставили «${user.nickname}». Выбери другой, если хочешь.` : `The nickname “${user.nicknameConflict}” is taken, so we set “${user.nickname}”. Pick another if you like.`);
+      renderSettings();
+    }
     return true;
   } catch (e) {
     socialError(e && e.message ? e.message : t('auth_social_fail'));
@@ -5507,9 +5516,10 @@ function renderSettings() {
     <aside class="st-nav"><h3>${ru ? 'Настройки' : 'Settings'}</h3>
       <button class="${tab === 'general' ? 'on' : ''}" onclick="settingsTab('general')">${ICONS.cog}<span>${ru ? 'Общие' : 'General'}</span></button>
       <button class="${tab === 'account' ? 'on' : ''}" onclick="settingsTab('account')">${ICONS.user}<span>${ru ? 'Аккаунт' : 'Account'}</span></button>
+      <button class="${tab === 'support' ? 'on' : ''}" onclick="settingsTab('support')">${ICONS.chat}<span>${t('support_title')}</span></button>
     </aside>
     <section class="st-body"><button class="st-close" onclick="closeSettings()" aria-label="${ru ? 'Закрыть' : 'Close'}">${ICONS.x}</button>
-      ${tab === 'general' ? settingsGeneralHtml() : settingsAccountHtml()}</section></div>`;
+      ${tab === 'general' ? settingsGeneralHtml() : (tab === 'support' ? `<h2 class="st-h">${t('support_title')}</h2><p class="st-sub">${ru ? 'Опиши проблему или вопрос — сообщение уйдёт нам напрямую.' : 'Describe the issue or question — your message goes straight to us.'}</p>${supportCardHtml()}` : settingsAccountHtml())}</section></div>`;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && settingsState.open) closeSettings(); });
 
@@ -5544,24 +5554,42 @@ function renderAccount() {
           <button class="lp-btn lp-btn-primary" style="width:100%;" onclick="showLoginScreen('register')">${t('auth_submit_register')}</button>
         </div>
         <div class="auth-switch" style="margin-bottom:18px;">${t('auth_have_account')} <button onclick="showLoginScreen('login')">${t('auth_to_login')}</button></div>`;
+  const ru = isRu();
+  const tile = (icon, title, sub, onclick, cls) => `<button class="acc-tile ${cls || ''}" onclick="${onclick}"><span class="acc-tile-ic">${icon}</span><span class="acc-tile-tx"><b>${title}</b><small>${sub}</small></span></button>`;
+  const tiles = [
+    tile(ICONS.cog, ru ? 'Настройки' : 'Settings', ru ? 'Тема, язык, ник и пароль' : 'Theme, language, nickname, password', "openSettings(state.isRegistered ? 'account' : 'general')"),
+    tile(ICONS.chat, t('support_title'), ru ? 'Напиши нам напрямую' : 'Write to us directly', "openSettings('support')"),
+    tile(ICONS.pencil, ru ? 'Изменить профиль' : 'Edit profile', ru ? 'Направление, баллы, предпочтения' : 'Major, scores, preferences', 'editOnboardingProfile()'),
+    state.isRegistered
+      ? tile(ICONS.logout, ru ? 'Выйти' : 'Sign out', ru ? 'Завершить сессию на этом устройстве' : 'End the session on this device', 'logoutUser()', 'acc-tile-danger')
+      : tile(ICONS.user, ru ? 'Войти' : 'Sign in', ru ? 'Сохрани профиль и лайки' : 'Keep your profile and likes', "showLoginScreen('login')")
+  ].join('');
   document.getElementById('content').innerHTML = `
     <div class="content-header">
       <div><h1 class="content-title">${t('nav_account')}</h1></div>
       <div class="account-prefs">
         ${langSwitcher()}
         ${themeSwitcher()}
-        <button class="st-gear" onclick="openSettings(state.isRegistered ? 'account' : 'general')" title="${isRu() ? 'Настройки' : 'Settings'}" aria-label="${isRu() ? 'Настройки' : 'Settings'}">${ICONS.cog}</button>
+        <button class="st-gear" onclick="openSettings(state.isRegistered ? 'account' : 'general')" title="${ru ? 'Настройки' : 'Settings'}" aria-label="${ru ? 'Настройки' : 'Settings'}">${ICONS.cog}</button>
       </div>
     </div>
-    <div class="auth-stage" style="min-height:55vh;padding:24px 20px;">
-      <div class="auth-box">
-        <div class="auth-mark">${ICONS.user}</div>
-        <h1 class="auth-title">${esc2(displayName())}</h1>
-        <p class="auth-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}<br>${strengthLine}</p>
-        ${!state.isRegistered ? guestForm : ''}
-        ${premiumStatusBlockHtml()}
-        <button class="restart-btn account-support-btn" onclick="go('support')">${t('support_title')}</button>
-        <button class="restart-btn" style="width:100%;" onclick="editOnboardingProfile()">${t('edit_profile_link')}</button>
+    <div class="acc-wrap">
+      <section class="acc-hero">
+        <div class="acc-avatar">${ICONS.user}</div>
+        <div class="acc-id">
+          <h1>${esc2(displayName())}</h1>
+          <p>${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}</p>
+        </div>
+        <div class="acc-stats">
+          <div><b>${state.liked.length}</b><span>${ru ? 'Понравилось' : 'Liked'}</span></div>
+          <div><b>${academicStrength(p)}</b><span>${ru ? 'Сила профиля' : 'Profile strength'}</span></div>
+          <div><b>${state.isPremium ? 'Premium' : 'Free'}</b><span>${ru ? 'Тариф' : 'Plan'}</span></div>
+        </div>
+      </section>
+      ${!state.isRegistered ? `<section class="acc-guest">${guestForm}</section>` : ''}
+      <div class="acc-cols">
+        <div class="acc-col-premium">${premiumStatusBlockHtml()}</div>
+        <div class="acc-tiles">${tiles}</div>
       </div>
     </div>`;
   mountGoogle(document.querySelector('#content .google-signin'));
@@ -5639,11 +5667,11 @@ async function submitSupport(e) {
     supportState.sending = false;
     supportState.sent = true;
     supportState.draft = '';
-    renderApp();
+    renderApp(); renderSettings();
   } catch (err) {
     supportState.sending = false;
     supportState.error = t('support_error');
-    renderApp(); // черновик вернётся в поле из supportState.draft
+    renderApp(); renderSettings(); // черновик вернётся в поле из supportState.draft
   }
 }
 
@@ -5651,7 +5679,7 @@ function resetSupportForm() {
   supportState.sent = false;
   supportState.error = '';
   supportState.draft = '';
-  renderApp();
+  renderApp(); renderSettings();
 }
 
 /* ---------- Premium status (демо, без биллинга — см. main.py) ---------- */

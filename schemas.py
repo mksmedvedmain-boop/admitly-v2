@@ -117,6 +117,7 @@ class UserOut(CamelModel):
     # вместе с UserOut — хранится в auth_sessions.
     session_token: Optional[str] = None
     has_password: bool = False
+    nickname_conflict: Optional[str] = None  # желаемый ник занят: фронт предложит сменить
     is_premium: bool = False  # -> isPremium; считается из entitlements.is_premium()
 
 
