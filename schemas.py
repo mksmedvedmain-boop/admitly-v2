@@ -116,6 +116,7 @@ class UserOut(CamelModel):
     # сессии. У остальных ручек всегда None. В БД не хранится в открытом виде
     # вместе с UserOut — хранится в auth_sessions.
     session_token: Optional[str] = None
+    has_password: bool = False
     is_premium: bool = False  # -> isPremium; считается из entitlements.is_premium()
 
 
@@ -288,3 +289,15 @@ class SupportIn(CamelModel):
 class SupportOut(CamelModel):
     ok: bool
     delivered: bool  # ушло ли сообщение владельцу в Telegram
+
+
+class AccountUpdate(CamelModel):
+    """PATCH /users/{id}/account — смена ника в настройках."""
+    nickname: str
+
+
+class PasswordChange(CamelModel):
+    """POST /users/{id}/password — задать или сменить пароль.
+    current_password обязателен, только если пароль уже есть."""
+    current_password: Optional[str] = None
+    new_password: str

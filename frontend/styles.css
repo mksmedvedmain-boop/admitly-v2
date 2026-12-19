@@ -13482,3 +13482,40 @@ html[data-theme="dark"] .lp-hero-beta-pill {
    допустим только по точкам в левой части, поэтому запрещаем перенос
    внутри ссылки и оставляем её читаемой на узких экранах. */
 .lp-footer-col a.lp-footer-mail { white-space: nowrap; }
+
+/* ---------- Настройки ---------- */
+.st-overlay{position:fixed;inset:0;z-index:9999;background:rgba(5,9,20,.62);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
+.st-modal{display:flex;width:min(760px,100%);max-height:min(560px,92vh);background:var(--surface);color:var(--ink);border:1px solid var(--brand-border);border-radius:18px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.st-nav{flex:0 0 200px;padding:22px 12px;border-right:1px solid var(--brand-border);display:flex;flex-direction:column;gap:4px;background:var(--surface-2)}
+.st-nav h3{margin:0 10px 14px;font-size:18px}
+.st-nav button{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--ink-soft);font:600 14px inherit;font-family:inherit;cursor:pointer;text-align:left}
+.st-nav button svg{width:17px;height:17px;flex:none}
+.st-nav button.on{background:var(--brand-primary-100);color:var(--brand-primary-dark)}
+html[data-theme="dark"] .st-nav button.on{background:rgba(142,159,219,.18);color:#fff}
+.st-body{position:relative;flex:1;padding:26px 28px;overflow-y:auto;min-width:0}
+.st-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--ink-soft);cursor:pointer;padding:7px}
+.st-close:hover{background:var(--brand-primary-100)}
+.st-h{margin:0 0 4px;font-size:22px}
+.st-sub{margin:0 0 18px;color:var(--ink-soft);font-size:13.5px}
+.st-card{border:1px solid var(--brand-border);border-radius:14px;overflow:hidden}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-top:1px solid var(--brand-border)}
+.st-row:first-child{border-top:0}
+.st-row b{display:block;font-size:14px}
+.st-row small{display:block;margin-top:3px;color:var(--ink-soft);font-size:12.5px;line-height:1.4}
+.st-col{flex-direction:column;align-items:stretch;gap:9px}
+.st-col input,.st-inline input{padding:11px 12px;border-radius:10px;border:1.5px solid var(--brand-border);background:var(--brand-surface-2);color:var(--ink);font:14px inherit;font-family:inherit;width:100%;box-sizing:border-box}
+.st-inline{display:flex;gap:8px;align-items:center}
+.st-btn{flex:none;padding:9px 14px;border-radius:10px;border:1.5px solid var(--brand-border);background:var(--surface);color:var(--ink);font:600 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+html[data-theme="dark"] .st-btn{background:rgba(255,255,255,.06)}
+.st-btn:hover{border-color:var(--brand-primary)}
+.st-btn-ghost{border-color:transparent;background:none!important;color:var(--ink-soft)}
+.st-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.st-seg{display:flex;border:1px solid var(--brand-border);border-radius:11px;padding:3px;gap:2px;flex:none}
+.st-seg button{display:flex;align-items:center;gap:6px;padding:7px 12px;border:0;border-radius:8px;background:none;color:var(--ink-soft);font:600 13px inherit;font-family:inherit;cursor:pointer}
+.st-seg button svg{width:15px;height:15px}
+.st-seg button.on{background:var(--brand-primary-100);color:var(--brand-primary-dark)}
+html[data-theme="dark"] .st-seg button.on{background:rgba(142,159,219,.22);color:#fff}
+.st-ok{display:flex;gap:8px;align-items:center;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--brand-like-bg);color:var(--brand-like);font-size:13px}
+.st-ok svg{width:16px;height:16px;stroke:currentColor;flex:none}
+.st-guest{display:flex;flex-direction:column;gap:10px;padding:16px}
+@media(max-width:640px){.st-modal{flex-direction:column;max-height:94vh}.st-nav{flex:none;flex-direction:row;padding:12px;border-right:0;border-bottom:1px solid var(--brand-border);overflow-x:auto}.st-nav h3{display:none}.st-body{padding:20px 16px}.st-row{flex-wrap:wrap}.st-seg{flex-wrap:wrap}}

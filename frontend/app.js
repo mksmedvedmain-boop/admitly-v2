@@ -5341,7 +5341,7 @@ function renderSidebar() {
         ${langSwitcher()}
         ${themeSwitcher()}
       </div>
-      <div class="mini-profile">
+      <div class="mini-profile" style="cursor:pointer" onclick="openSettings('account')" title="${isRu() ? 'Настройки' : 'Settings'}">
         <div class="avatar"></div>
         <div>
           <div class="mini-profile-name">${esc2(state.nickname || majorsLabel(p.majors))}</div>
@@ -5359,6 +5359,135 @@ function renderSidebar() {
 // /login, чтобы ошибка/спиннер здесь не задевали оверлей логина (и наоборот),
 // если оба когда-нибудь окажутся в DOM одновременно.
 let accountAuthState = { submitting: false, error: null };
+
+
+/* ---------- Окно «Настройки»: Общие / Аккаунт ---------- */
+const settingsState = { open: false, tab: 'general', editNick: false, pw: false, busy: false, msg: '', err: '' };
+async function settingsApi(path, method, body) {
+  const res = await fetch(API_BASE + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}),
+      ...((state.guestId && !authToken) ? { 'X-Guest-Token': state.guestId } : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { }
+  if (!res.ok) {
+    const d = data && data.detail;
+    throw new Error(typeof d === 'string' ? d : (isRu() ? 'Не удалось выполнить запрос' : 'Request failed'));
+  }
+  return data;
+}
+function openSettings(tab) {
+  Object.assign(settingsState, { open: true, tab: tab || 'general', editNick: false, pw: false, busy: false, msg: '', err: '' });
+  renderSettings();
+}
+function closeSettings() {
+  settingsState.open = false;
+  const el = document.getElementById('settings-modal');
+  if (el) el.remove();
+}
+function settingsTab(tab) { Object.assign(settingsState, { tab, editNick: false, pw: false, msg: '', err: '' }); renderSettings(); }
+function setThemeMode(mode) {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if ((mode === 'dark') !== isDark) toggleTheme();
+  renderSettings();
+}
+function settingsSetLang(l) { setLang(l); setTimeout(() => { if (settingsState.open) renderSettings(); }, 450); }
+async function saveNickname() {
+  const v = (document.getElementById('st-nick') || {}).value || '';
+  if (settingsState.busy) return;
+  Object.assign(settingsState, { busy: true, err: '', msg: '' }); renderSettings();
+  try {
+    const u = await settingsApi(`/users/${state.userId}/account`, 'PATCH', { nickname: v.trim() });
+    state.nickname = u.nickname || '';
+    settingsState.editNick = false;
+    settingsState.msg = isRu() ? 'Ник обновлён' : 'Nickname updated';
+    try { renderApp(); } catch (e) { }
+  } catch (e) { settingsState.err = e.message; }
+  settingsState.busy = false; renderSettings();
+}
+async function savePassword() {
+  const cur = (document.getElementById('st-pw-cur') || {}).value || '';
+  const n1 = (document.getElementById('st-pw-new') || {}).value || '';
+  const n2 = (document.getElementById('st-pw-new2') || {}).value || '';
+  if (settingsState.busy) return;
+  if (n1 !== n2) { settingsState.err = isRu() ? 'Пароли не совпадают' : 'Passwords do not match'; renderSettings(); return; }
+  Object.assign(settingsState, { busy: true, err: '', msg: '' }); renderSettings();
+  try {
+    await settingsApi(`/users/${state.userId}/password`, 'POST', { currentPassword: cur || null, newPassword: n1 });
+    state.hasPassword = true;
+    settingsState.pw = false;
+    settingsState.msg = isRu() ? 'Пароль сохранён. Теперь можно входить по почте и паролю.' : 'Password saved. You can now sign in with email and password.';
+  } catch (e) { settingsState.err = e.message; }
+  settingsState.busy = false; renderSettings();
+}
+async function signOutEverywhere() {
+  if (!confirm(isRu() ? 'Выйти на всех устройствах?' : 'Sign out on all devices?')) return;
+  try { await settingsApi(`/users/${state.userId}/sessions`, 'DELETE'); } catch (e) { }
+  logoutUser();
+}
+function settingsGeneralHtml() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const ru = isRu();
+  return `<h2 class="st-h">${ru ? 'Общие' : 'General'}</h2>
+    <p class="st-sub">${ru ? 'Как выглядит Admitly и на каком языке говорит.' : 'How Admitly looks and which language it uses.'}</p>
+    <div class="st-card">
+      <div class="st-row"><div><b>${ru ? 'Оформление' : 'Appearance'}</b><small>${ru ? 'Светлая или тёмная тема на этом устройстве' : 'Light or dark theme on this device'}</small></div>
+        <div class="st-seg"><button class="${!dark ? 'on' : ''}" onclick="setThemeMode('light')">${ICONS.sun}${ru ? 'Светлая' : 'Light'}</button><button class="${dark ? 'on' : ''}" onclick="setThemeMode('dark')">${ICONS.moon}${ru ? 'Тёмная' : 'Dark'}</button></div></div>
+      <div class="st-row"><div><b>${ru ? 'Язык интерфейса' : 'Interface language'}</b><small>${ru ? 'Меню, кнопки, названия вузов и городов' : 'Menus, buttons, university and city names'}</small></div>
+        <div class="st-seg"><button class="${ru ? 'on' : ''}" onclick="settingsSetLang('ru')">Русский</button><button class="${!ru ? 'on' : ''}" onclick="settingsSetLang('en')">English</button></div></div>
+    </div>`;
+}
+function settingsAccountHtml() {
+  const ru = isRu(), S = settingsState;
+  const flash = (S.err ? `<div class="auth-error" role="alert">${ICONS.info}<span>${esc2(S.err)}</span></div>` : '') + (S.msg ? `<div class="st-ok">${ICONS.check}<span>${esc2(S.msg)}</span></div>` : '');
+  if (!state.isRegistered) {
+    return `<h2 class="st-h">${ru ? 'Аккаунт' : 'Account'}</h2>
+      <p class="st-sub">${ru ? 'Ты пока гость. Войди или создай аккаунт, чтобы профиль и лайки были на любом устройстве.' : 'You are a guest. Sign in or create an account to keep your profile and likes on every device.'}</p>
+      <div class="st-card st-guest">
+        <button class="lp-btn lp-btn-primary" onclick="closeSettings();showLoginScreen('login')">${ru ? 'Войти' : 'Sign in'}</button>
+        <button class="lp-btn lp-btn-ghost" onclick="closeSettings();showLoginScreen('register')">${ru ? 'Создать аккаунт' : 'Create account'}</button>
+      </div>`;
+  }
+  const nickRow = S.editNick
+    ? `<div class="st-row st-col"><b>${ru ? 'Ник' : 'Nickname'}</b><div class="st-inline"><input id="st-nick" maxlength="20" value="${esc2(state.nickname || '')}" autocomplete="off"><button class="st-btn" onclick="saveNickname()">${ru ? 'Сохранить' : 'Save'}</button><button class="st-btn st-btn-ghost" onclick="settingsState.editNick=false;settingsState.err='';renderSettings()">${ru ? 'Отмена' : 'Cancel'}</button></div><small>${ru ? '3–20 символов: буквы, цифры, _ . -' : '3–20 characters: letters, digits, _ . -'}</small></div>`
+    : `<div class="st-row"><div><b>${ru ? 'Ник' : 'Nickname'}</b><small>${esc2(state.nickname || (ru ? 'не задан' : 'not set'))}</small></div><button class="st-btn" onclick="settingsState.editNick=true;settingsState.msg='';renderSettings()">${ru ? 'Изменить' : 'Change'}</button></div>`;
+  const pwRow = S.pw
+    ? `<div class="st-row st-col"><b>${state.hasPassword ? (ru ? 'Смена пароля' : 'Change password') : (ru ? 'Задать пароль' : 'Set password')}</b>
+        ${state.hasPassword ? `<input id="st-pw-cur" type="password" autocomplete="current-password" placeholder="${ru ? 'Текущий пароль' : 'Current password'}">` : ''}
+        <input id="st-pw-new" type="password" autocomplete="new-password" placeholder="${ru ? 'Новый пароль (от 6 символов)' : 'New password (6+ characters)'}">
+        <input id="st-pw-new2" type="password" autocomplete="new-password" placeholder="${ru ? 'Повтори новый пароль' : 'Repeat new password'}">
+        <div class="st-inline"><button class="st-btn" onclick="savePassword()">${ru ? 'Сохранить' : 'Save'}</button><button class="st-btn st-btn-ghost" onclick="settingsState.pw=false;settingsState.err='';renderSettings()">${ru ? 'Отмена' : 'Cancel'}</button></div></div>`
+    : `<div class="st-row"><div><b>${ru ? 'Пароль' : 'Password'}</b><small>${state.hasPassword ? (ru ? 'Пароль задан. Можно входить по почте и паролю.' : 'Password is set. You can sign in with email and password.') : (ru ? 'Добавь пароль, чтобы входить по почте и паролю, а не только через Google или Telegram.' : 'Add a password to sign in with email and password, not only via Google or Telegram.')}</small></div><button class="st-btn" onclick="settingsState.pw=true;settingsState.msg='';renderSettings()">${state.hasPassword ? (ru ? 'Сменить' : 'Change') : (ru ? 'Задать пароль' : 'Set password')}</button></div>`;
+  return `<h2 class="st-h">${ru ? 'Аккаунт' : 'Account'}</h2>
+    <p class="st-sub">${ru ? 'Ник, почта и пароль.' : 'Nickname, email and password.'}</p>
+    ${flash}
+    <div class="st-card">
+      ${nickRow}
+      <div class="st-row"><div><b>${ru ? 'Почта' : 'Email address'}</b><small>${esc2(state.email || '—')}</small></div></div>
+      ${pwRow}
+    </div>
+    <div class="st-actions"><button class="st-btn st-btn-out" onclick="logoutUser()">${ru ? 'Выйти' : 'Sign out'}</button><button class="st-btn st-btn-ghost" onclick="signOutEverywhere()">${ru ? 'Выйти на всех устройствах' : 'Sign out everywhere'}</button></div>`;
+}
+function renderSettings() {
+  if (!settingsState.open) return;
+  const ru = isRu(), tab = settingsState.tab;
+  let el = document.getElementById('settings-modal');
+  if (!el) { el = document.createElement('div'); el.id = 'settings-modal'; el.className = 'st-overlay'; document.body.appendChild(el); }
+  el.onclick = e => { if (e.target === el) closeSettings(); };
+  el.innerHTML = `<div class="st-modal" role="dialog" aria-modal="true" aria-label="${ru ? 'Настройки' : 'Settings'}">
+    <aside class="st-nav"><h3>${ru ? 'Настройки' : 'Settings'}</h3>
+      <button class="${tab === 'general' ? 'on' : ''}" onclick="settingsTab('general')">${ICONS.gear}<span>${ru ? 'Общие' : 'General'}</span></button>
+      <button class="${tab === 'account' ? 'on' : ''}" onclick="settingsTab('account')">${ICONS.user}<span>${ru ? 'Аккаунт' : 'Account'}</span></button>
+    </aside>
+    <section class="st-body"><button class="st-close" onclick="closeSettings()" aria-label="${ru ? 'Закрыть' : 'Close'}">${ICONS.x}</button>
+      ${tab === 'general' ? settingsGeneralHtml() : settingsAccountHtml()}</section></div>`;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && settingsState.open) closeSettings(); });
 
 /* ---------- "Профиль" на мобильном ----------
    Раньше это был отдельный bottom sheet поверх текущего экрана — открывался
@@ -5406,6 +5535,7 @@ function renderAccount() {
         <p class="auth-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}<br>${strengthLine}</p>
         ${!state.isRegistered ? guestForm : ''}
         ${premiumStatusBlockHtml()}
+        <button class="restart-btn account-support-btn" onclick="openSettings(state.isRegistered ? 'account' : 'general')">${ICONS.gear} ${isRu() ? 'Настройки' : 'Settings'}</button>
         <button class="restart-btn account-support-btn" onclick="go('support')">${t('support_title')}</button>
         <button class="restart-btn" style="width:100%;" onclick="editOnboardingProfile()">${t('edit_profile_link')}</button>
       </div>
@@ -7637,6 +7767,7 @@ async function loadSessionForUser(userId) {
   state.isRegistered = user.isRegistered;
   state.email = user.email;
   state.nickname = user.nickname || '';
+  state.hasPassword = !!user.hasPassword;
   state.lang = user.lang || state.lang;
   document.documentElement.lang = state.lang;
   state.isPremium = !!user.isPremium;

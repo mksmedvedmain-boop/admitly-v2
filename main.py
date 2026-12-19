@@ -284,6 +284,7 @@ def _user_out(user: models.User, session_token: str = None) -> schemas.UserOut:
         email=user.email,
         nickname=user.nickname,
         email_confirmed=bool(user.email_confirmed),
+        has_password=bool(user.password_hash),
         lang=user.lang,
         profile=_profile_from_user(user),
         session_token=session_token,
@@ -759,6 +760,47 @@ def auth_login(payload: schemas.AuthLogin, db: Session = Depends(get_db), reques
     token = _issue_session(db, user.id)
     db.commit()
     return _user_out(user, session_token=token)
+
+
+@app.patch("/users/{user_id}/account", response_model=schemas.UserOut)
+def update_account(user_id: int, payload: schemas.AccountUpdate, db: Session = Depends(get_db), request: Request = None):
+    """Смена ника из окна «Настройки». Только для вошедших в аккаунт."""
+    user = _require_access(db, user_id, request)
+    if user.is_guest:
+        raise HTTPException(403, "Сначала войди в аккаунт")
+    nickname = _normalize_nickname(payload.nickname or "")
+    if not _valid_nickname(nickname):
+        raise HTTPException(400, "Ник: 3–20 символов, буквы, цифры, _ . -")
+    if _nickname_taken(db, nickname, except_user_id=user.id):
+        raise HTTPException(409, "Этот ник уже занят — выбери другой")
+    user.nickname = nickname
+    db.commit()
+    return _user_out(user)
+
+
+@app.post("/users/{user_id}/password")
+def change_password(user_id: int, payload: schemas.PasswordChange, db: Session = Depends(get_db), request: Request = None):
+    """Задать пароль (соцвход без пароля) или сменить существующий.
+    Остальные сессии отзываются, текущая остаётся."""
+    user = _require_access(db, user_id, request)
+    if user.is_guest or not user.email:
+        raise HTTPException(403, "Сначала войди в аккаунт")
+    if len(payload.new_password) < 6:
+        raise HTTPException(400, "Пароль — минимум 6 символов")
+    if user.password_hash:
+        if _login_blocked(request, user.email):
+            raise HTTPException(429, "Слишком много попыток — попробуй позже")
+        if not payload.current_password or not auth.verify_password(payload.current_password, user.password_hash):
+            _record_login_failure(request, user.email)
+            raise HTTPException(401, "Текущий пароль неверный")
+    user.password_hash = auth.hash_password(payload.new_password)
+    token = _bearer_token(request)
+    q = db.query(models.AuthSession).filter(models.AuthSession.user_id == user.id)
+    if token:
+        q = q.filter(models.AuthSession.token != token)
+    q.delete(synchronize_session=False)
+    db.commit()
+    return {"ok": True}
 
 
 @app.post("/auth/logout")
