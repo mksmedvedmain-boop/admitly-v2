@@ -13519,3 +13519,8 @@ html[data-theme="dark"] .st-seg button.on{background:rgba(142,159,219,.22);color
 .st-ok svg{width:16px;height:16px;stroke:currentColor;flex:none}
 .st-guest{display:flex;flex-direction:column;gap:10px;padding:16px}
 @media(max-width:640px){.st-modal{flex-direction:column;max-height:94vh}.st-nav{flex:none;flex-direction:row;padding:12px;border-right:0;border-bottom:1px solid var(--brand-border);overflow-x:auto}.st-nav h3{display:none}.st-body{padding:20px 16px}.st-row{flex-wrap:wrap}.st-seg{flex-wrap:wrap}}
+
+.st-gear svg{width:18px;height:18px}
+.st-nav button svg,.st-seg button svg{width:16px;height:16px}
+.st-gear{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);color:var(--ink-soft);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0}
+.st-gear:hover{border-color:var(--brand-primary);color:var(--brand-primary)}

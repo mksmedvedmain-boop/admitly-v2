@@ -78,6 +78,7 @@ const ICONS = {
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 3.9M15.4 6.6L8.6 10.5"/></svg>',
   compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
   laptop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>',
+  cog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.4M12 18.6V21M21 12h-2.4M5.4 12H3M18 6l-1.7 1.7M7.7 16.3 6 18M18 18l-1.7-1.7M7.7 7.7 6 6"/></svg>',
   sigma: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4H6l6 8-6 8h12"/></svg>',
   barChart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>',
@@ -2576,7 +2577,25 @@ function lpHeaderSync() {
 window.addEventListener('scroll', () => requestAnimationFrame(lpHeaderSync), { passive: true });
 window.addEventListener('resize', () => { if (window.innerWidth > 900) toggleLpMenu(false); lpHeaderSync(); });
 
+function openApp(screen) {
+  const landing = document.getElementById('landing');
+  landing.classList.add('lp-fade-out');
+  setTimeout(() => {
+    landing.classList.add('hidden');
+    landing.classList.remove('lp-fade-out');
+    document.getElementById('onboarding').classList.add('hidden');
+    document.getElementById('mainapp').classList.remove('hidden');
+    state.screen = screen || 'discover';
+    renderApp();
+    scrollPageTop();
+    updateLpMobileCtaBar();
+  }, 200);
+}
+function displayName() {
+  return state.nickname || (state.isRegistered && state.email ? state.email.split('@')[0] : '') || majorsLabel(state.profile.majors);
+}
 function enterOnboarding() {
+  if (state.isRegistered && state.userId) { openApp('discover'); return; }
   const landing = document.getElementById('landing');
   const onboarding = document.getElementById('onboarding');
   landing.classList.add('lp-fade-out');
@@ -3476,8 +3495,10 @@ function renderLanding() {
           </div>
           ${themeSwitcher('hd-theme')}
           <span class="hd-sep" aria-hidden="true"></span>
-          <button class="hd-login" onclick="showLoginScreen('login')">${t('nav_login')}</button>
-          <button class="hd-cta" onclick="enterOnboarding()"><span class="full">${t('nav_cta')}</span><span class="short">${state.lang === 'en' ? 'Start' : 'Начать'}</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12L12 4M5.5 4H12v6.5"/></svg></button>
+          ${state.isRegistered && state.userId
+            ? `<button class="hd-login" onclick="openApp('account')" title="${state.lang === 'en' ? 'Profile' : 'Профиль'}">${esc2(displayName())}</button>`
+            : `<button class="hd-login" onclick="showLoginScreen('login')">${t('nav_login')}</button>`}
+          <button class="hd-cta" onclick="enterOnboarding()"><span class="full">${state.isRegistered && state.userId ? (state.lang === 'en' ? 'Open Admitly' : 'Открыть Admitly') : t('nav_cta')}</span><span class="short">${state.isRegistered && state.userId ? (state.lang === 'en' ? 'Open' : 'Открыть') : (state.lang === 'en' ? 'Start' : 'Начать')}</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12L12 4M5.5 4H12v6.5"/></svg></button>
           <button class="hd-burger" id="lp-menu-btn" onclick="toggleLpMenu()" aria-expanded="false" aria-controls="lp-nav-secondary" aria-label="${state.lang === 'en' ? 'Menu' : 'Меню'}"><span></span><span></span></button>
         </div>
       </div>
@@ -3493,7 +3514,9 @@ function renderLanding() {
           <span>${state.lang === 'en' ? 'Theme' : 'Тема'}</span>
           ${themeSwitcher('hd-theme')}
         </div>
-        <button class="hd-sheet-login" onclick="toggleLpMenu(false);showLoginScreen('login')">${t('nav_login')}</button>
+        ${state.isRegistered && state.userId
+          ? `<button class="hd-sheet-login" onclick="toggleLpMenu(false);openApp('account')">${esc2(displayName())}</button>`
+          : `<button class="hd-sheet-login" onclick="toggleLpMenu(false);showLoginScreen('login')">${t('nav_login')}</button>`}
       </div>
     </header>
 
@@ -3509,7 +3532,7 @@ function renderLanding() {
         </div>
         <div class="lp-hero-ctas lp-enter lp-enter-4">
           <button class="lp-btn lp-btn-primary lp-hero-cta" onclick="enterOnboarding()">
-            <span>${t('hero_cta_primary')}</span>
+            <span>${state.isRegistered && state.userId ? (state.lang === 'en' ? 'Open Admitly' : 'Открыть Admitly') : t('hero_cta_primary')}</span>
             <svg class="lp-cta-arrow" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
           </button>
         </div>
@@ -5340,11 +5363,12 @@ function renderSidebar() {
       <div class="sidebar-foot-row">
         ${langSwitcher()}
         ${themeSwitcher()}
+        <button class="st-gear" onclick="openSettings(state.isRegistered ? 'account' : 'general')" title="${isRu() ? 'Настройки' : 'Settings'}" aria-label="${isRu() ? 'Настройки' : 'Settings'}">${ICONS.cog}</button>
       </div>
       <div class="mini-profile" style="cursor:pointer" onclick="openSettings('account')" title="${isRu() ? 'Настройки' : 'Settings'}">
         <div class="avatar"></div>
         <div>
-          <div class="mini-profile-name">${esc2(state.nickname || majorsLabel(p.majors))}</div>
+          <div class="mini-profile-name">${esc2(displayName())}</div>
           <div class="mini-profile-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}</div>
           <div class="mini-profile-sub2">${t('strength_label')}: ${academicStrength(p)}/100${(!p.tests.SAT.taken && !p.tests.ACT.taken) ? ' (GPA only)' : ''}</div>
         </div>
@@ -5481,7 +5505,7 @@ function renderSettings() {
   el.onclick = e => { if (e.target === el) closeSettings(); };
   el.innerHTML = `<div class="st-modal" role="dialog" aria-modal="true" aria-label="${ru ? 'Настройки' : 'Settings'}">
     <aside class="st-nav"><h3>${ru ? 'Настройки' : 'Settings'}</h3>
-      <button class="${tab === 'general' ? 'on' : ''}" onclick="settingsTab('general')">${ICONS.gear}<span>${ru ? 'Общие' : 'General'}</span></button>
+      <button class="${tab === 'general' ? 'on' : ''}" onclick="settingsTab('general')">${ICONS.cog}<span>${ru ? 'Общие' : 'General'}</span></button>
       <button class="${tab === 'account' ? 'on' : ''}" onclick="settingsTab('account')">${ICONS.user}<span>${ru ? 'Аккаунт' : 'Account'}</span></button>
     </aside>
     <section class="st-body"><button class="st-close" onclick="closeSettings()" aria-label="${ru ? 'Закрыть' : 'Close'}">${ICONS.x}</button>
@@ -5526,16 +5550,16 @@ function renderAccount() {
       <div class="account-prefs">
         ${langSwitcher()}
         ${themeSwitcher()}
+        <button class="st-gear" onclick="openSettings(state.isRegistered ? 'account' : 'general')" title="${isRu() ? 'Настройки' : 'Settings'}" aria-label="${isRu() ? 'Настройки' : 'Settings'}">${ICONS.cog}</button>
       </div>
     </div>
     <div class="auth-stage" style="min-height:55vh;padding:24px 20px;">
       <div class="auth-box">
         <div class="auth-mark">${ICONS.user}</div>
-        <h1 class="auth-title">${esc2(state.nickname || majorsLabel(p.majors))}</h1>
+        <h1 class="auth-title">${esc2(displayName())}</h1>
         <p class="auth-sub">${t('degree_' + p.degreeLevel)} · ${esc2(statusLine)}<br>${strengthLine}</p>
         ${!state.isRegistered ? guestForm : ''}
         ${premiumStatusBlockHtml()}
-        <button class="restart-btn account-support-btn" onclick="openSettings(state.isRegistered ? 'account' : 'general')">${ICONS.gear} ${isRu() ? 'Настройки' : 'Settings'}</button>
         <button class="restart-btn account-support-btn" onclick="go('support')">${t('support_title')}</button>
         <button class="restart-btn" style="width:100%;" onclick="editOnboardingProfile()">${t('edit_profile_link')}</button>
       </div>
