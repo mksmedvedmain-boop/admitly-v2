@@ -307,6 +307,8 @@ def _uni_out(uni: models.University, cls=schemas.UniversityOut, **extra) -> sche
 def _match_out(uni: models.University, profile: schemas.Profile) -> schemas.UniversityMatchOut:
     return _uni_out(
         uni, cls=schemas.UniversityMatchOut,
+        program_sources=scoring.program_sources(uni, profile),
+        funding_url=scoring.funding_url(uni, profile),
         match_score=scoring.match_score(uni, profile),
         admission_reality=scoring.admission_reality(uni, profile),
     )
@@ -1028,30 +1030,11 @@ def get_user(user_id: int, db: Session = Depends(get_db), request: Request = Non
 # ---------------------------------------------------------------- universities / deck
 @app.get("/universities", response_model=List[schemas.UniversityMatchOut])
 def list_universities(user_id: int, response: Response, db: Session = Depends(get_db), request: Request = None):
-    """
-    Эквивалент buildDeck() на фронте: фильтрует по profile.continents/countries
-    пользователя (их меняют через POST /users, включая toggle на Discover-экране),
-    откатывается к полному списку если фильтр даёт пустой результат, исключает уже
-    свайпнутые вузы (liked и disliked) и сортирует по Match Score по убыванию.
-    """
+    """Apply eligibility before ranking. Never relax a filter on empty results."""
     user = _require_access(db, user_id, request)
     profile = _profile_from_user(user)
-
-    pool = db.query(models.University).all()
-    if profile.degree_level == "bachelor":
-        pool = [u for u in pool if u.id != 193]  # KAUST: graduate-only
-    fallback = False
-    if profile.continents or profile.countries:
-        filtered = [
-            u for u in pool
-            if (not profile.continents or u.continent in profile.continents)
-            and (not profile.countries or u.country in profile.countries)
-        ]
-        if filtered:
-            pool = filtered
-        else:
-            fallback = True  # фильтр ничего не нашёл: показываем всё и сообщаем фронтенду
-    response.headers["X-Deck-Fallback"] = "true" if fallback else "false"
+    pool = [u for u in db.query(models.University).all() if scoring.eligible_for_deck(u, profile)]
+    response.headers["X-Deck-Fallback"] = "false"
 
     already_swiped = {s.university_id for s in user.swipes}
     pool = [u for u in pool if u.id not in already_swiped]

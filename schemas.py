@@ -226,6 +226,8 @@ class UniversityOut(CamelModel):
 
 
 class UniversityMatchOut(UniversityOut):
+    program_sources: dict[str, str] = Field(default_factory=dict)
+    funding_url: Optional[str] = None
     match_score: int          # -> matchScore, как _match в buildDeck()
     admission_reality: str    # -> admissionReality, "Reach" | "Target" | "Likely"
 

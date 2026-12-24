@@ -16,6 +16,8 @@ type-checker'а) — это чистые функции над объектам�
 (duck typing), поэтому их можно тестировать без БД — см. test_scoring.py.
 """
 from __future__ import annotations
+import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
@@ -97,6 +99,38 @@ MAJOR_TO_DIR = {
     # law
     "Pre-Law": "law", "Criminal Justice": "law",
 }
+
+
+# NCES completions are historical evidence, not a promise of current enrolment.
+_PROGRAMS = json.loads((Path(__file__).parent / "data/programs.json").read_text("utf8"))
+
+
+def program_sources(u, p):
+    row = _PROGRAMS.get(str(u.id), {})
+    offerings = row.get(p.degree_level, {})
+    result = {}
+    for major in p.majors or [p.major]:
+        if major in offerings:
+            result[major] = (f"https://nces.ed.gov/collegenavigator/?id={row['ipeds']}#programs"
+                             if "ipeds" in row else offerings[major])
+    return result
+
+
+def funding_url(u, p):
+    grant = _PROGRAMS.get(str(u.id), {}).get("aid")
+    if not grant or not p.home_country or p.degree_level != "bachelor":
+        return None
+    scope = "domestic" if p.home_country == u.country else "international"
+    return grant["url"] if grant["scope"] == scope else None
+
+
+def eligible_for_deck(u, p):
+    # Never use a hypothetical award to cover an annual shortfall.
+    return (0 < u.cost <= p.budget
+            and (not p.continents or u.continent in p.continents)
+            and (not p.countries or u.country in p.countries)
+            and bool(program_sources(u, p))
+            and (not p.needs_aid or bool(funding_url(u, p))))
 
 
 def _entry_tests(tests, key: str):
