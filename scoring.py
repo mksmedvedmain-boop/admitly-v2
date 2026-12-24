@@ -109,7 +109,10 @@ def program_sources(u, p):
     row = _PROGRAMS.get(str(u.id), {})
     offerings = row.get(p.degree_level, {})
     result = {}
+    grant = row.get("aid", {})
     for major in p.majors or [p.major]:
+        if p.needs_aid and (major in grant.get("exclude", []) or major not in grant.get("only", [major])):
+            continue
         if major in offerings:
             result[major] = (f"https://nces.ed.gov/collegenavigator/?id={row['ipeds']}#programs"
                              if "ipeds" in row else offerings[major])
@@ -121,12 +124,17 @@ def funding_url(u, p):
     if not grant or not p.home_country or p.degree_level != "bachelor":
         return None
     scope = "domestic" if p.home_country == u.country else "international"
-    return grant["url"] if grant["scope"] == scope else None
+    if grant["scope"] != scope:
+        return None
+    selected = getattr(p, "majors", None) or [p.major]
+    if not any(m not in grant.get("exclude", []) and m in grant.get("only", [m]) for m in selected):
+        return None
+    return grant["url"]
 
 
 def eligible_for_deck(u, p):
     # Never use a hypothetical award to cover an annual shortfall.
-    return (0 < u.cost <= p.budget
+    return (0 < cost_info(u, p)["total"] <= p.budget
             and (not p.continents or u.continent in p.continents)
             and (not p.countries or u.country in p.countries)
             and bool(program_sources(u, p))
@@ -283,6 +291,12 @@ def cost_info(u: University, p: Profile) -> dict:
         tuition = max(0, (getattr(u, "cost", 0) or 0) - (living or 0))
     if living is None:
         living = max(0, (getattr(u, "cost", 0) or 0) - tuition)
+    # For several selected subjects, keep the higher annual estimate.
+    ref = _PROGRAMS.get(str(u.id), {}).get("reference", {}).get("nursing")
+    if (ref and getattr(p, "degree_level", "") == "bachelor"
+            and getattr(p, "home_country", "") and p.home_country != u.country
+            and "Nursing" in (getattr(p, "majors", None) or [p.major])):
+        tuition = max(tuition, ref["usd"])
     total = tuition + living
     budget = max(0, p.budget or 0)
     domestic = bool(getattr(p, "home_country", "")) and p.home_country == u.country
@@ -292,8 +306,7 @@ def cost_info(u: University, p: Profile) -> dict:
     aid = path or catalog
     # Government programs need a separate residency check. Country of
     # origin alone cannot establish entitlement. KAIST has its own route.
-    listed = aid in ("full", "need", "merit", "tuition") or (aid == "gov" and domestic)
-    review = bool(getattr(p, "needs_aid", None) is True and listed and not (undergraduate and u.id == 193))
+    review = bool(getattr(p, "needs_aid", None) is True and funding_url(u, p))
     gap = max(0, total - budget)
     return {
         "domestic": domestic, "tuition": tuition, "living": living,
@@ -458,7 +471,7 @@ def why_this_university(u: University, p: Profile) -> list[dict]:
         reasons.append({"code": "why_climate", "params": {"value": u.climate}})
     if u.research >= 4:
         reasons.append({"code": "why_research", "params": {"value": u.research}})
-    if u.cost <= p.budget:
+    if cost_info(u, p)["total"] <= p.budget:
         reasons.append({"code": "why_cost", "params": {}})
     if p.needs_aid is True and cost_info(u, p)["route"] == "review":
         reasons.append({"code": "why_aid", "params": {"note": ""}})

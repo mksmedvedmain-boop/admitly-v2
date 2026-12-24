@@ -295,7 +295,7 @@ def _user_out(user: models.User, session_token: str = None) -> schemas.UserOut:
 def _uni_out(uni: models.University, cls=schemas.UniversityOut, **extra) -> schemas.UniversityOut:
     return cls(
         id=uni.id, name=uni.name, city=uni.city, country=uni.country, continent=uni.continent,
-        cost=uni.cost, acceptance=uni.acceptance,
+        cost=extra.pop("cost", uni.cost), acceptance=uni.acceptance,
         gpa25=uni.gpa25, gpa75=uni.gpa75, sat25=uni.sat25, sat75=uni.sat75,
         size=uni.size, setting=uni.setting, climate=uni.climate,
         research=uni.research, cs=uni.cs, tags=uni.tags or [],
@@ -307,6 +307,7 @@ def _uni_out(uni: models.University, cls=schemas.UniversityOut, **extra) -> sche
 def _match_out(uni: models.University, profile: schemas.Profile) -> schemas.UniversityMatchOut:
     return _uni_out(
         uni, cls=schemas.UniversityMatchOut,
+        cost=scoring.cost_info(uni, profile)["total"],
         program_sources=scoring.program_sources(uni, profile),
         funding_url=scoring.funding_url(uni, profile),
         match_score=scoring.match_score(uni, profile),
