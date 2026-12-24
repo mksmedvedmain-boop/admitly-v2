@@ -2,7 +2,7 @@
 Match Score / Admission Reality / «Why this university».
 
 Формула — единая с фронтендом (app.js: matchParts/computeMatch): те же
-признаки, те же веса (направление 31, стоимость 25–40, шансы 13,
+признаки, те же веса (направление 31, стоимость 25, шансы 13,
 исследования 9, предпочтения 13, язык 9), тот же честный учёт финансовой
 помощи. Серверная версия нужна эндпоинтам, которые считают скор без
 браузера: сортировка колоды /universities, share-ссылка для родителя,
@@ -236,93 +236,38 @@ def program_strength(u: University, p: Profile) -> int:
     return getattr(u, "cs", 60) or 60
 
 
-def _aid_note_limited_intl(u: University) -> bool:
-    """note вуза явно говорит, что помощь ограничена для иностранцев."""
-    note = (getattr(u, "aid_note", "") or "").lower()
-    mentions_intl = ("иностранц" in note) or ("international" in note)
-    if not mentions_intl:
-        return False
-    return any(w in note for w in (
-        "limited", "almost no", "not available", "no aid", "only rare",
-        "нет", "не да", "не доступ", "огранич",
-    ))
+# Undergraduate funding paths, mirrored in frontend/app.js. A path is
+# evidence to investigate, never an award or a citizenship determination.
+_AID_PATHS = {4: "merit", 20: "tuition", 25: "need", 28: "need", 201: "need"}
 
 
 def cost_info(u: University, p: Profile) -> dict:
-    """Стоимость с учётом помощи — БЕЗ выдуманных вероятностей. Три вопроса
-    разделены (раньше «надёжность» 0.8/0.45/0.3 смешивала шанс поступления,
-    доступность помощи и её размер):
-
-    1. ДОСТУПНОСТЬ (eligible): может ли студент этого происхождения вообще
-       претендовать на помощь. gov-помощь — только гражданам страны вуза;
-       need/full для иностранца — только если note вуза не говорит «limited
-       for internationals». merit-стипендии обычно открыты всем.
-    2. ПОКРЫТИЕ (aidMax, оценка): типичный максимум по ТИПУ помощи из
-       каталога — это ориентир для фильтра «по карману ли», а не обещание.
-       Точные суммы зависят от семьи/конкурса — проверяйте на сайте вуза.
-    3. ВЕРДИКТ (verdict): да / только с помощью / нет.
-
-    Зеркало costInfo() в app.js — менять синхронно."""
+    """Compare gross catalog cost to budget. Missing awards stay unknown."""
     tuition = getattr(u, "tuition", None)
-    if tuition is None:
-        tuition = getattr(u, "cost", 0) or 0
     living = getattr(u, "living", None)
+    if tuition is None:
+        tuition = max(0, (getattr(u, "cost", 0) or 0) - (living or 0))
     if living is None:
-        living = 15000
+        living = max(0, (getattr(u, "cost", 0) or 0) - tuition)
     total = tuition + living
-    aid_type = (getattr(u, "aid_type", None) or "").strip() or "merit"
-    strength = academic_strength(p)
-    budget = p.budget or 0
+    budget = max(0, p.budget or 0)
     domestic = bool(getattr(p, "home_country", "")) and p.home_country == u.country
-    limited_intl = _aid_note_limited_intl(u)
-
-    coverage = 0.0
-    if aid_type == "full":
-        coverage = 1.0        # покрывает подтверждённую нужду целиком
-    elif aid_type == "gov":
-        coverage = 1.0        # бюджетное место закрывает обучение
-    elif aid_type == "need":
-        coverage = 0.4        # типично 30–50% платы за обучение
-    elif aid_type == "merit":
-        coverage = 0.4 if strength >= 85 else (0.22 if strength >= 70 else 0.08)
-    # "low" / неизвестный тип — помощи почти нет
-
-    eligible = True
-    if not domestic:
-        if aid_type == "gov":
-            eligible = False
-        if aid_type in ("full", "need") and limited_intl:
-            eligible = False
-    # Бюджетное место по ЕГЭ для гражданина России — покрывает обучение целиком
-    if domestic and u.country == "Russia" and aid_type == "gov":
-        coverage = 1.0
-
-    if aid_type in ("full", "need", "gov") and getattr(p, "needs_aid", None) is False:
-        aid_max = 0  # помощь по нужде не запрашивается — не обещаем её
-    else:
-        aid_max = round(tuition * coverage) if eligible else 0
-
-    net_best = max(0, total - aid_max)
-    if total <= budget:
-        verdict = "yes"
-    elif aid_max > 0 and net_best <= budget:
-        verdict = "aid"
-    else:
-        verdict = "no"
+    catalog = getattr(u, "aid_type", None) or "unknown"
+    undergraduate = getattr(p, "degree_level", "") == "bachelor"
+    path = _AID_PATHS.get(u.id) if undergraduate else None
+    aid = path or catalog
+    # Government programs need a separate residency check. Country of
+    # origin alone cannot establish entitlement. KAIST has its own route.
+    listed = aid in ("full", "need", "merit", "tuition") or (aid == "gov" and domestic)
+    review = bool(getattr(p, "needs_aid", None) is True and listed and not (undergraduate and u.id == 193))
+    gap = max(0, total - budget)
     return {
-        "domestic": domestic,
-        "tuition": tuition,
-        "living": living,
-        "total": total,
-        "aid": aid_type,
-        "aid_max": aid_max,
-        "eligible": eligible,
-        "limited_intl": limited_intl and not domestic,
-        "net_best": net_best,
-        "budget": budget,
-        "verdict": verdict,
-        "gap": max(0, net_best - budget),
-        "over": max(0, total - budget),
+        "domestic": domestic, "tuition": tuition, "living": living,
+        "total": total, "budget": budget, "aid": aid,
+        "route": "review" if review else "unverified",
+        "verdict": "yes" if not gap else ("aid" if review else "no"),
+        "gap": gap, "over": gap, "net_best": total,
+        "aid_max": None, "eligible": None,
     }
 
 
@@ -331,12 +276,10 @@ def match_parts(u: University, p: Profile) -> dict:
     s = program_strength(u, p)
     program = max(0.0, min(1.0, (s - 45) / 50))
     c = cost_info(u, p)
-    if c["verdict"] == "yes":
-        cost = 1.0
-    elif c["verdict"] == "aid":
-        cost = 0.55
-    else:
-        cost = max(0.0, 0.3 * min(1.0, c["budget"] / max(c["net_best"], 1)))
+    # Price fit is continuous. A listed application route can earn at most
+    # 10% of the remaining cost component, never an assumed award.
+    ratio = min(1.0, c["budget"] / c["total"]) if c["total"] else 1.0
+    cost = ratio + (0.10 * (1 - ratio) if c["route"] == "review" else 0)
     reality = admission_reality(u, p)
     chance = {"Likely": 1.0, "Target": 0.85}.get(reality, 0.3 if u.acceptance < 0.1 else 0.5)
     research = max(0.0, 1 - abs((u.research or 3) - p.research) / 4)
@@ -359,19 +302,12 @@ def match_parts(u: University, p: Profile) -> dict:
 
 
 def match_weights_for(m: dict) -> dict:
-    """Веса категорий. Чем меньше бюджет, тем важнее деньги: до $15k —
-    стоимость весит 40 из 100, до $30k — 32, иначе 25. Излишек снимается с
-    направления и исследований. Зеркало matchWeightsFor() в app.js."""
-    budget = m["cost_info"]["budget"]
-    cost_w = 40 if (budget and budget < 15000) else (32 if (budget and budget < 30000) else 25)
-    w = {"program": 31, "cost": cost_w, "chance": 13, "research": 9, "prefs": 13, "lang": 9}
-    extra = cost_w - 25
-    w["program"] -= round(extra * 0.6)
-    w["research"] -= round(extra * 0.4)
+    """Keep weights stable as the budget grows. Gross shortfall is scored separately."""
+    w = {"program": 31, "cost": 25, "chance": 13, "research": 9, "prefs": 13, "lang": 9}
     if m["prefs"] is None:
         w["program"] += 7
         w["cost"] += 6
-        m["prefs"] = 0.0
+        w["prefs"] = 0
     return w
 
 
@@ -386,17 +322,16 @@ def match_score(u: University, p: Profile) -> int:
         + (m["prefs"] or 0) * w["prefs"] + m["lang"] * w["lang"]
     )
     c = m["cost_info"]
-    # Не по карману даже с помощью — вуз уходит вниз подборки, какой бы
-    # сильной ни была программа.
-    if c["verdict"] == "no":
-        score *= 0.5 + 0.3 * min(1.0, c["budget"] / max(c["net_best"], 1))
+    # Apply the same gross shortfall penalty regardless of scholarship type.
+    if c["gap"]:
+        score *= 1 - 0.40 * c["gap"] / c["total"]
     # Климат — явное желание: вуз с другим климатом уходит вниз подборки.
     if _pref_list(p.climate) and not _pref_match(p.climate, u.climate):
         score *= 0.6
     # KAUST — только магистратура/PhD
     if getattr(u, "id", None) == 193 and getattr(p, "degree_level", "") == "bachelor":
         score = min(score, 25)
-    return int(max(15, min(99, round(score))))
+    return max(15, min(99, int(score + 0.5)))
 
 
 def _to_sat_equivalent(test_key: str, score: float) -> float:
@@ -452,7 +387,7 @@ def admission_reality(u: University, p: Profile) -> str:
     # Сильная программа внутри вуза с широким приёмом (например, CS в Waterloo)
     # принимает строже, чем показывает общий процент: «Likely» там заменяем
     # на «Target».
-    if u.acceptance < 0.6 and program_strength(u, p) >= 95:
+    if u.acceptance < 0.6 and (getattr(p, "major", None) or getattr(p, "majors", None)) and program_strength(u, p) >= 95:
         return "Target"
     return "Likely"
 
@@ -491,8 +426,8 @@ def why_this_university(u: University, p: Profile) -> list[dict]:
         reasons.append({"code": "why_research", "params": {"value": u.research}})
     if u.cost <= p.budget:
         reasons.append({"code": "why_cost", "params": {}})
-    if p.needs_aid is True and (u.aid_level == "High" or u.aid_merit):
-        reasons.append({"code": "why_aid", "params": {"note": u.aid_note}})
+    if p.needs_aid is True and cost_info(u, p)["route"] == "review":
+        reasons.append({"code": "why_aid", "params": {"note": ""}})
     if len(reasons) < 3:
         reasons.append({"code": "why_generic", "params": {}})
     return reasons[:5]

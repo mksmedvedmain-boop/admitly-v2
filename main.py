@@ -1038,6 +1038,8 @@ def list_universities(user_id: int, response: Response, db: Session = Depends(ge
     profile = _profile_from_user(user)
 
     pool = db.query(models.University).all()
+    if profile.degree_level == "bachelor":
+        pool = [u for u in pool if u.id != 193]  # KAUST: graduate-only
     fallback = False
     if profile.continents or profile.countries:
         filtered = [
