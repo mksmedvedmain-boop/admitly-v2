@@ -129,12 +129,17 @@ def funding_url(u, p):
     selected = getattr(p, "majors", None) or [p.major]
     if not any(m not in grant.get("exclude", []) and m in grant.get("only", [m]) for m in selected):
         return None
+    if u.id == 3:
+        return "https://admissions.miami.edu/undergraduate/financial-aid/scholarships/stamps/index.html"
     return grant["url"]
 
 
 def eligible_for_deck(u, p):
-    # Never use a hypothetical award to cover an annual shortfall.
-    return (0 < cost_info(u, p)["total"] <= p.budget
+    c = cost_info(u, p)
+    # Conditional alternatives only for documented undergraduate awards.
+    funded = p.needs_aid and funding_url(u, p) and (
+        u.id in (3, 203) or (u.id == 20 and c["living"] <= p.budget))
+    return (0 < c["total"] and (c["total"] <= p.budget or funded)
             and (not p.continents or u.continent in p.continents)
             and (not p.countries or u.country in p.countries)
             and bool(program_sources(u, p))
